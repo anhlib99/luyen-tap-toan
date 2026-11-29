@@ -243,6 +243,17 @@ label{font-size:13.5px;font-weight:600;color:var(--mo);display:block;margin:12px
 .o-tk .so{font-size:22px;font-weight:800;color:var(--chinh)}
 .o-tk .mo{font-size:13px}
 .bang-kq td{vertical-align:middle}
+.bang-kq th,.bang-kq td{border-right:1px solid var(--vien)}
+.bang-kq th:last-child,.bang-kq td:last-child{border-right:0}
+.bang-kq th{border-bottom:1px solid var(--vien2)}
+.bang-kq th:first-child,.bang-kq th:last-child{border-radius:0}
+.bang-kq{border:1px solid var(--vien2);border-radius:12px;overflow:hidden}
+.bang-kq .cot-tk{text-align:center}
+.hang-dang{display:flex;flex-wrap:wrap;gap:8px}
+.nut-ct{border:1px solid var(--chinh3);padding:8px 14px}
+.nut-dang{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--vien2);background:var(--the);color:var(--chu);border-radius:99px;padding:7px 14px;cursor:pointer}
+.nut-dang:hover{border-color:var(--chinh3)}
+.nut-dang.chon{background:var(--chinh);border-color:var(--chinh);color:var(--chu-tren-chinh)}
 .bang-kq .cot-tk{background:var(--the2);white-space:nowrap}
 #ql-xep{width:auto;padding:6px 32px 6px 10px;font-size:14px;min-height:0}
 .bang-kq .hang-lop td{font-weight:700;border-top:2px solid var(--vien2)}
@@ -2857,7 +2868,7 @@ function danhSachBai() {
   DANG_TOAN.forEach(function (d) {
     var k = d.lop + '|' + d.bai;
     if (!thay[k]) { thay[k] = { nhan: 'Lớp ' + d.lop + ' · ' + d.bai, bai: d.bai, lop: d.lop, chuong: d.chuong, cau: [] }; ds.push(thay[k]); }
-    d.cau.forEach(function (q) { thay[k].cau.push({ ma: q.maCau, kpi: !!q.kpi, ten: d.tenDang + ' · ' + q.ten, ngan: d.maDang.split('.').pop() + '.' + (q.kpi ? 'KPI' : q.ten.replace('Câu ', 'C')) }); });
+    d.cau.forEach(function (q) { thay[k].cau.push({ ma: q.maCau, kpi: !!q.kpi, dang: d.maDang, tenDang: d.tenDang, ten: d.tenDang + ' · ' + q.ten, ngan: d.maDang.split('.').pop() + '.' + (q.kpi ? 'KPI' : q.ten.replace('Câu ', 'C')) }); });
   });
   return ds;
 }
@@ -2929,7 +2940,7 @@ function veBangKetQua(noi) {
     if (!c || r.muc > c.muc) tot[k] = { muc: r.muc, cach: r.cach, soGoiY: r.soGoiY, xemTB: r.xemTB, dung: (c && c.dung) || d };
     else if (d) c.dung = true;
   });
-  // Các cột nhóm: theo bài thì từng câu; theo chương thì từng bài; toàn bộ thì từng chương
+  // Các cột chi tiết: theo bài thì từng câu; theo chương thì từng bài; toàn bộ thì từng chương
   var cot = [], tatCa = [], tieuDe, giaiThich;
   if (pham === 'tat') {
     tieuDe = 'Toàn bộ các bài';
@@ -2947,45 +2958,70 @@ function veBangKetQua(noi) {
     giaiThich = bai.cau.map(function (c) { return '<b>' + esc(c.ngan) + '</b>: ' + esc(c.ten); }).join('<br>');
   }
   var theoBai = !/^c\||^tat$/.test(pham), soCau = tatCa.filter(function (c) { return !c.kpi; }).length, coKpi = tatCa.some(function (c) { return c.kpi; });
-  var hang = du.hs.map(function (hs) { return { hs: hs, t: tkNhom(tot, hs.tk, tatCa) }; });
-  var xep = S.ql.xep || 'ten';
-  if (xep === 'cao') hang.sort(function (a, b) { return b.t.tb - a.t.tb || b.t.dung - a.t.dung; });
-  if (xep === 'thap') hang.sort(function (a, b) { return a.t.tb - b.t.tb || a.t.dung - b.t.dung; });
+  var moCT = !!S.ql.moCT, xep = S.ql.xep || 'ten';
+  function xepHang(hang) {
+    if (xep === 'cao') hang.sort(function (a, b) { return b.t.tb - a.t.tb || b.t.dung - a.t.dung; });
+    if (xep === 'thap') hang.sort(function (a, b) { return a.t.tb - b.t.tb || a.t.dung - b.t.dung; });
+    return hang;
+  }
+  var hang = xepHang(du.hs.map(function (hs) { return { hs: hs, t: tkNhom(tot, hs.tk, tatCa) }; }));
   var n = hang.length, tbLop = n ? Math.round(hang.reduce(function (s, x) { return s + x.t.tb; }, 0) / n) : 0;
   var dungHet = hang.filter(function (x) { return x.t.soCau && x.t.dung === x.t.soCau; }).length, chuaLam = hang.filter(function (x) { return !x.t.daLam; }).length;
+  function oCau(hs, c) {
+    var r = tot[hs.tk.toLowerCase() + '|' + c.ma];
+    return '<td style="white-space:nowrap">' + (r ? '<span class="diem ' + lopDiem(r.muc) + '">' + r.muc + '</span> <span class="mo nho">' + kiHieuCach(r) + '</span>' + (r.dung ? ' <span class="dau-dung" title="Tính là câu đúng">✓</span>' : '') : '<span class="mo">–</span>') + '</td>';
+  }
+  function haiCot(t) { return '<td class="cot-tk"><b>' + t.dung + '/' + t.soCau + '</b></td><td class="cot-tk"><span class="diem ' + lopDiem(t.tb) + '">' + t.tb + '%</span></td>'; }
   var h = '<div class="the"><h3 style="margin:0 0 10px;font-size:16px">' + esc(tieuDe) + '</h3><div class="o-tk">' +
     '<div><span class="so">' + soCau + '</span><span class="mo">câu' + (coKpi ? ' (không tính Vượt KPI)' : '') + '</span></div>' +
-    '<div><span class="so">' + tbLop + '%</span><span class="mo">trung bình cả lớp</span></div>' +
+    '<div><span class="so">' + tbLop + '%</span><span class="mo">tiến độ trung bình cả lớp</span></div>' +
     '<div><span class="so">' + dungHet + '/' + n + '</span><span class="mo">bạn đúng hết</span></div>' +
     '<div><span class="so">' + chuaLam + '/' + n + '</span><span class="mo">bạn chưa làm câu nào</span></div></div></div>';
-  h += '<div class="the">' + (giaiThich ? '<div class="mo">' + giaiThich + '</div>' : '') +
-    '<div class="mo" style="margin-top:6px"><b>Đúng</b>: số câu điền đúng kết quả cuối cùng và đạt từ 50% trở lên (dấu ✓), trên tổng số câu. <b>TB</b>: trung bình % của tất cả các câu, câu chưa làm tính 0%. Câu Vượt KPI không tính vào hai cột này' + (coKpi ? ', xem riêng ở cột KPI' : '') + '. ' +
-    (theoBai ? 'Ô từng câu là lần làm cao nhất. Kí hiệu: Đ giải đầy đủ, A chỉ điền đáp án, G có mở gợi ý, X có xem toàn bộ lời giải. ' : 'Ô từng ' + (pham === 'tat' ? 'chương' : 'bài') + ' ghi số câu đúng và % trung bình của phần đó. ') + 'Bấm tên học sinh để xem chi tiết.</div>' +
-    '<div class="hang-nut" style="align-items:center"><label for="ql-xep" style="margin:0" class="mo">Sắp xếp</label><select id="ql-xep" style="width:auto">' +
-    [['ten', 'Theo tên'], ['cao', 'TB cao xuống thấp'], ['thap', 'TB thấp lên cao']].map(function (o) { return '<option value="' + o[0] + '"' + (xep === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+  // Thống kê theo dạng
+  var dsDang = [], coDang = {};
+  tatCa.forEach(function (c) { if (!coDang[c.dang]) { coDang[c.dang] = { ma: c.dang, ten: c.tenDang, cau: [] }; dsDang.push(coDang[c.dang]); } coDang[c.dang].cau.push(c); });
+  var dangChon = coDang[S.ql.dang] || null;
+  h += '<div class="the"><h3 style="margin:0 0 8px;font-size:15px">Thống kê theo dạng</h3><p class="mo" style="margin:0 0 8px">Bấm vào một dạng để xem bao nhiêu học sinh làm đúng và tiến độ của từng em.</p><div class="hang-dang">' +
+    dsDang.map(function (d) { return '<button class="nut-dang' + (dangChon === d ? ' chon' : '') + '" data-dang="' + esc(d.ma) + '">' + esc(d.ten) + '</button>'; }).join('') + '</div>';
+  if (dangChon) {
+    var cauD = dangChon.cau, hangD = xepHang(du.hs.map(function (hs) { return { hs: hs, t: tkNhom(tot, hs.tk, cauD) }; }));
+    var tbD = n ? Math.round(hangD.reduce(function (s, x) { return s + x.t.tb; }, 0) / n) : 0;
+    h += '<div class="o-tk" style="margin-top:12px">' + cauD.map(function (c) {
+      var k = du.hs.filter(function (hs) { var r = tot[hs.tk.toLowerCase() + '|' + c.ma]; return r && r.dung; }).length, lam = du.hs.filter(function (hs) { return tot[hs.tk.toLowerCase() + '|' + c.ma]; }).length;
+      return '<div><span class="mo"><b>' + esc(c.kpi ? 'Vượt KPI' : c.ten.split(' · ').pop()) + '</b></span><span class="so">' + k + '/' + n + '</span><span class="mo">học sinh làm đúng (' + (n ? Math.round(100 * k / n) : 0) + '%), ' + lam + ' bạn đã làm</span></div>';
+    }).join('') + '<div><span class="mo"><b>Cả dạng</b></span><span class="so">' + tbD + '%</span><span class="mo">tiến độ trung bình cả lớp</span></div></div>' +
+      '<div class="bang-cuon" style="margin-top:10px"><table class="bang bang-kq"><tr><th>Học sinh</th>' + cauD.map(function (c) { return '<th>' + esc(c.ngan) + '</th>'; }).join('') + '<th class="cot-tk">Đúng</th><th class="cot-tk">Tiến độ</th></tr>' +
+      hangD.map(function (x) { return '<tr><td>' + esc(x.hs.hoTen) + '</td>' + cauD.map(function (c) { return oCau(x.hs, c); }).join('') + haiCot(x.t) + '</tr>'; }).join('') + '</table></div>';
+  }
+  h += '</div>';
+  // Bảng chính
+  h += '<div class="the">' + (moCT && giaiThich ? '<div class="mo">' + giaiThich + '</div>' : '') +
+    '<div class="mo" style="margin-top:6px"><b>Đúng</b>: số câu điền đúng kết quả cuối cùng và đạt từ 50% trở lên, trên tổng số câu. <b>Tiến độ</b>: trung bình % của tất cả các câu, câu chưa làm tính 0%. Câu Vượt KPI không tính vào hai cột này. ' +
+    (moCT ? (theoBai ? 'Ô từng câu là lần làm cao nhất (dấu ✓ là câu được tính đúng). Kí hiệu: Đ giải đầy đủ, A chỉ điền đáp án, G có mở gợi ý, X có xem toàn bộ lời giải. ' : 'Ô từng ' + (pham === 'tat' ? 'chương' : 'bài') + ' ghi số câu đúng và tiến độ của phần đó. ') : '') + 'Bấm tên học sinh để xem chi tiết.</div>' +
+    '<div class="hang-nut" style="align-items:center"><button class="nut nhe nut-ct" id="ql-moct">' + (moCT ? 'Ẩn chi tiết' : 'Xem chi tiết ' + (theoBai ? 'từng câu' : pham === 'tat' ? 'từng chương' : 'từng bài')) + '</button><span class="gian"></span><label for="ql-xep" style="margin:0" class="mo">Sắp xếp</label><select id="ql-xep">' +
+    [['ten', 'Theo tên'], ['cao', 'Tiến độ cao xuống thấp'], ['thap', 'Tiến độ thấp lên cao']].map(function (o) { return '<option value="' + o[0] + '"' + (xep === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
     '<div class="bang-cuon"><table class="bang bang-kq"><tr><th>Học sinh</th>' +
-    (theoBai ? tatCa.map(function (c) { return '<th title="' + esc(c.ten) + '">' + esc(c.ngan) + '</th>'; }).join('') : cot.map(function (c) { return '<th title="' + esc(c.ten) + '">' + esc(c.nhan) + '</th>'; }).join('')) +
-    '<th class="cot-tk">Đúng</th><th class="cot-tk">TB</th>' + (coKpi && !theoBai ? '<th>KPI</th>' : '') + '</tr>';
+    (moCT ? (theoBai ? tatCa.map(function (c) { return '<th title="' + esc(c.ten) + '">' + esc(c.ngan) + '</th>'; }).join('') : cot.map(function (c) { return '<th title="' + esc(c.ten) + '">' + esc(c.nhan) + '</th>'; }).join('') + (coKpi ? '<th>KPI</th>' : '')) : '') +
+    '<th class="cot-tk">Đúng</th><th class="cot-tk">Tiến độ</th></tr>';
   hang.forEach(function (x) {
     var hs = x.hs;
-    h += '<tr><td><a href="#" data-tk="' + esc(hs.tk) + '">' + esc(hs.hoTen) + '</a></td>' + (theoBai ? tatCa.map(function (c) {
-      var r = tot[hs.tk.toLowerCase() + '|' + c.ma];
-      return '<td style="white-space:nowrap">' + (r ? '<span class="diem ' + lopDiem(r.muc) + '">' + r.muc + '</span> <span class="mo nho">' + kiHieuCach(r) + '</span>' + (r.dung ? ' <span class="dau-dung" title="Tính là câu đúng">✓</span>' : '') : '<span class="mo">–</span>') + '</td>';
-    }).join('') : cot.map(function (c) { return '<td style="white-space:nowrap">' + oTK(tkNhom(tot, hs.tk, c.cau), true) + '</td>'; }).join('')) +
-      '<td class="cot-tk" style="white-space:nowrap"><b>' + x.t.dung + '/' + x.t.soCau + '</b></td><td class="cot-tk"><span class="diem ' + lopDiem(x.t.tb) + '">' + x.t.tb + '%</span></td>' +
-      (coKpi && !theoBai ? '<td>' + (x.t.kpiDung ? '<b>' + x.t.kpiDung + '/' + x.t.soKpi + '</b>' : '<span class="mo">–</span>') + '</td>' : '') + '</tr>';
+    h += '<tr><td><a href="#" data-tk="' + esc(hs.tk) + '">' + esc(hs.hoTen) + '</a></td>' +
+      (moCT ? (theoBai ? tatCa.map(function (c) { return oCau(hs, c); }).join('') : cot.map(function (c) { return '<td style="white-space:nowrap">' + oTK(tkNhom(tot, hs.tk, c.cau), true) + '</td>'; }).join('') +
+        (coKpi ? '<td>' + (x.t.kpiDung ? '<b>' + x.t.kpiDung + '/' + x.t.soKpi + '</b>' : '<span class="mo">–</span>') + '</td>' : '')) : '') + haiCot(x.t) + '</tr>';
   });
-  if (n) h += '<tr class="hang-lop"><td>Trung bình lớp</td>' + (theoBai ? tatCa.map(function (c) {
+  if (n) h += '<tr class="hang-lop"><td>Trung bình lớp</td>' + (moCT ? (theoBai ? tatCa.map(function (c) {
       var m = Math.round(du.hs.reduce(function (s, hs) { var r = tot[hs.tk.toLowerCase() + '|' + c.ma]; return s + (r ? r.muc : 0); }, 0) / n);
       return '<td><span class="diem ' + lopDiem(m) + '">' + m + '</span></td>';
     }).join('') : cot.map(function (c) {
       var m = Math.round(du.hs.reduce(function (s, hs) { return s + tkNhom(tot, hs.tk, c.cau).tb; }, 0) / n);
       return '<td><span class="diem ' + lopDiem(m) + '">' + m + '%</span></td>';
-    }).join('')) +
-    '<td class="cot-tk">' + (Math.round(10 * hang.reduce(function (s, x) { return s + x.t.dung; }, 0) / n) / 10).toString().replace('.', ',') + '/' + soCau + '</td><td class="cot-tk"><span class="diem ' + lopDiem(tbLop) + '">' + tbLop + '%</span></td>' + (coKpi && !theoBai ? '<td></td>' : '') + '</tr>';
+    }).join('') + (coKpi ? '<td></td>' : '')) : '') +
+    '<td class="cot-tk">' + (Math.round(10 * hang.reduce(function (s, x) { return s + x.t.dung; }, 0) / n) / 10).toString().replace('.', ',') + '/' + soCau + '</td><td class="cot-tk"><span class="diem ' + lopDiem(tbLop) + '">' + tbLop + '%</span></td></tr>';
   h += '</table></div></div>';
   noi.innerHTML = h;
   document.getElementById('ql-xep').onchange = function () { S.ql.xep = this.value; veBangKetQua(noi); };
+  document.getElementById('ql-moct').onclick = function () { S.ql.moCT = !moCT; veBangKetQua(noi); };
+  noi.querySelectorAll('.nut-dang').forEach(function (b) { b.onclick = function () { var m = b.getAttribute('data-dang'); S.ql.dang = S.ql.dang === m ? null : m; veBangKetQua(noi); }; });
   noi.querySelectorAll('a[data-tk]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); veChiTietHS(a.getAttribute('data-tk')); }; });
 }
 function veChiTietHS(tk) {
