@@ -1711,6 +1711,13 @@ var OTL = (function () {
           'Phần tháp cao hơn mắt: $h=BC\\cdot\\sin' + b + '^\\circ\\approx' + L.soVN(h, 3) + '$ (m).<br>Chiều cao tháp: $' + L.soVN(h, 3) + '+' + L.soVN(m) + '\\approx' + L.soVN(Hr) + '$ (m).' };
     } });
 
+  // Ma trận theo dõi (chỉ thầy xem): mức độ từng câu và khung thời gian hợp lí [ít nhất, nhiều nhất] tính bằng giây
+  [['Biết', 20, 180], ['Biết', 20, 180], ['Hiểu', 30, 240], ['Hiểu', 25, 240], ['Biết', 15, 150], ['Hiểu', 30, 240],
+   ['Biết', 15, 120], ['Biết', 20, 150], ['Biết', 15, 120], ['Hiểu', 30, 240], ['Hiểu', 25, 180], ['Hiểu', 25, 180],
+   ['Biết → Vận dụng', 80, 480], ['Biết → Vận dụng', 100, 600], ['Biết → Vận dụng', 100, 600], ['Biết → Vận dụng', 120, 720],
+   ['Hiểu', 40, 300], ['Hiểu', 60, 360], ['Vận dụng', 150, 900], ['Vận dụng cao', 180, 1080], ['Vận dụng cao', 150, 900], ['Vận dụng', 150, 900]
+  ].forEach(function (m, i) { cau[i].mucDo = m[0]; cau[i].tg = [m[1], m[2]]; });
+
   DE_ON_TAP.push({
     ma: 'L10.ONTAP.HK1', lop: 10, ten: 'Ôn tập kiểm tra cuối học kì I', tenNgan: 'Ôn tập kiểm tra HK1',
     moTa: 'Một bộ đề 22 câu theo cấu trúc mới: 12 câu trắc nghiệm, 4 câu đúng sai, 6 câu trả lời ngắn. Mỗi lần làm là một đề với số liệu mới.',
@@ -2150,6 +2157,12 @@ var OTL = (function () {
         giai: '$M(m;0)$: $' + vt('MA') + '=(' + hieu(x1, 'm') + ';' + y1 + ')$, $' + vt('MB') + '=(' + hieu(x2, 'm') + ';' + y2 + ')$.<br>$' + vt('MA') + '\\cdot' + vt('MB') + '=(' + hieu(x1, 'm') + ')(' + hieu(x2, 'm') + ')+' + ng(y1) + '\\cdot ' + ng(y2) + '=' + L.bieuThuc([[1, 'm^2'], [-(x1 + x2), 'm'], [x1 * x2 + y1 * y2, '']]) + '=(m' + (k > 0 ? '-' + k : k < 0 ? '+' + (-k) : '') + ')^2' + (mn >= 0 ? '+' : '') + mn + '\\ge ' + mn + '$.<br>Giá trị nhỏ nhất là $' + mn + '$ khi $m=' + k + '$.' };
     } });
 
+  // Ma trận theo dõi (chỉ thầy xem): khung thời gian hợp lí [ít nhất, nhiều nhất] tính bằng giây, mức độ lấy theo muc của câu
+  [[15, 150], [25, 180], [30, 240], [25, 180], [30, 240], [40, 270], [25, 180], [50, 300], [25, 180], [40, 270], [30, 240], [50, 360],
+   [120, 720], [120, 720], [120, 720], [120, 720],
+   [90, 600], [90, 600], [180, 1080], [150, 900], [180, 1080], [120, 720]
+  ].forEach(function (m, i) { cau[i].tg = m; });
+
   DE_ON_TAP.push({
     ma: 'L10.THUTHACH.HK1', lop: 10, kieu: 'thuthach', ten: 'Đề thử thách cuối học kì I', tenNgan: 'Đề thử thách HK1',
     moTa: 'Đề 22 câu phủ cả 4 chương học kì I (Mệnh đề – Tập hợp, Bất phương trình bậc nhất hai ẩn, Hệ thức lượng, Vectơ), mức độ Biết – Hiểu – Vận dụng theo cấu trúc đề minh hoạ. Mỗi lần làm là một đề với số liệu mới.',
@@ -2533,14 +2546,15 @@ function veLam() {
   h += '<div class="duong-dan"><a id="ve-ds">‹ Danh sách câu</a></div>' + veDe();
   if (!L.cach) {
     h += '<h3 class="tieu-de" style="font-size:18px;margin:20px 0 10px">Em chọn cách làm</h3><div class="luoi-cach">' +
-      '<button class="the-cach" id="c-day"><span class="ic-tron">' + ic('buoc') + '</span><b>Giải đầy đủ</b><span class="mo">Điền từng dòng bài giải như trình bày vào vở. Đúng hết và không mở gợi ý được 100%.</span><span class="chip muc-nb">Tối đa 100%</span></button>' +
-      '<button class="the-cach" id="c-da"><span class="ic-tron vang">' + ic('dich') + '</span><b>Chỉ điền đáp án</b><span class="mo">Chỉ nhập kết quả cuối cùng. Đúng ngay lần đầu được 99%, mỗi lần nhập sai trừ 10%.</span><span class="chip muc-vd">Tối đa 99%</span></button></div>';
+      '<button class="the-cach" id="c-da"><span class="ic-tron vang">' + ic('dich') + '</span><b>Trả lời ngay</b><span class="mo">Nhập luôn kết quả cuối cùng. Đúng ngay lần đầu được 99%, mỗi lần nhập sai trừ 10%. Chưa đúng thì em bấm Hướng dẫn từng bước để giải lại bài này.</span><span class="chip muc-vd">Tối đa 99%</span></button>' +
+      '<button class="the-cach" id="c-day"><span class="ic-tron">' + ic('buoc') + '</span><b>Hướng dẫn từng bước</b><span class="mo">Điền từng bước bài giải như trình bày vào vở. Đúng hết và không mở gợi ý được 100%.</span><span class="chip muc-nb">Tối đa 100%</span></button></div>';
   } else if (L.cach === 'dapan') {
     var da = L.cau.dapAn(L.p);
-    h += '<div class="the"><div class="dau-bai-giai"><b>Đáp án</b>' + (da.donVi ? '<span class="chip">Đơn vị: ' + esc(da.donVi) + '</span>' : '') + '</div>' +
+    h += '<div class="the"><div class="dau-bai-giai"><b>' + (L.cau.chiDapAn ? 'Đáp án' : 'Trả lời ngay') + '</b>' + (da.donVi ? '<span class="chip">Đơn vị: ' + esc(da.donVi) + '</span>' : '') + '</div>' +
       '<span class="o" id="o-da"><input type="text" id="da-in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Nhập đáp án" value="' + esc(L.daGt) + '"><span class="xem" id="da-xem"></span></span>' +
+      (L.cau.chiDapAn ? '' : '<p class="mo nho" style="margin:6px 0 0">Em nhập kết quả cuối cùng của bài rồi bấm Kiểm tra.</p>') +
       '<div id="da-tb"></div><div class="hang-nut"><button class="nut" id="da-kt">' + ic('dung') + 'Kiểm tra</button>' +
-      (L.cau.chiDapAn ? (L.dong.length ? '<button class="nut vien" id="da-lg">' + ic('tailieu') + 'Xem lời giải</button>' : '') : '<button class="nut phu" id="da-chuyen">' + ic('buoc') + 'Chuyển sang Giải đầy đủ</button>') +
+      (L.cau.chiDapAn ? (L.dong.length ? '<button class="nut vien" id="da-lg">' + ic('tailieu') + 'Xem lời giải</button>' : '') : '<button class="nut phu" id="da-chuyen"' + (L.soLanSaiDA ? '' : ' style="display:none"') + '>' + ic('buoc') + 'Hướng dẫn từng bước</button>') +
       '</div></div><div id="loi-giai-tb"></div>';
   } else {
     var tongDong = L.dong.filter(coO).length || 1, daXong = L.dong.slice(0, Math.min(L.cur, L.dong.length)).filter(coO).length;
@@ -2674,7 +2688,8 @@ function ganDapAn() {
     if (kq.trong) { tb.innerHTML = '<div class="thong-bao vang">Em chưa điền đáp án.</div>'; return; }
     if (kq.dung) { hoanThanh(); return; }
     L.soLanSaiDA++;
-    tb.innerHTML = '<div class="thong-bao sai">Chưa đúng' + (kq.lyDo ? ' (' + esc(kq.lyDo) + ')' : '') + '. Em kiểm tra lại, nhập lại' + (L.cau.chiDapAn ? '' : ' hoặc chuyển sang Giải đầy đủ') + '.</div>';
+    tb.innerHTML = '<div class="thong-bao sai"><span>Chưa đúng' + (kq.lyDo ? ' (' + esc(kq.lyDo) + ')' : '') + '. Em kiểm tra lại, nhập lại' + (L.cau.chiDapAn ? '' : ' hoặc bấm <b>Hướng dẫn từng bước</b> để giải lại bài này theo từng bước') + '.</span></div>';
+    var nc = document.getElementById('da-chuyen'); if (nc) nc.style.display = '';
   };
   var ch = document.getElementById('da-chuyen');
   if (ch) ch.onclick = function () { L.cach = 'day'; L.daChuyen = true; thanhKiHieu(false); veLam(); };
@@ -2743,7 +2758,7 @@ function veBaoCao() {
   var L = S.lam, r = L.ketQua, h = dauTrang();
   var kpi = cauKPI(L.maCau);
   var khen = r.muc >= 100 ? 'Xuất sắc!' : r.muc >= 80 ? 'Làm tốt lắm!' : r.muc >= 50 ? 'Khá rồi, cố thêm chút nữa!' : 'Mình làm lại nhé!';
-  var o = [[L.cach === 'dapan' ? 'Chỉ đáp án' : 'Giải đầy đủ', 'Cách làm' + (L.daChuyen ? ' (đã chuyển)' : '')]];
+  var o = [[L.cach === 'dapan' ? 'Trả lời ngay' : 'Từng bước', 'Cách làm' + (L.daChuyen ? ' (sau khi trả lời ngay chưa đúng)' : '')]];
   if (L.cach === 'day') { o.push([r.dungTuLam + '/' + r.tongO, 'Ô tự làm đúng']); o.push([String(r.soGoiY), 'Dòng mở gợi ý']); }
   o.push([String(r.soSai + (r.soTrong || 0)), L.cach === 'dapan' ? 'Lần nhập sai' : 'Ô sai hoặc trống']);
   o.push([L.xemTB ? 'Có' : 'Không', 'Xem toàn bộ lời giải']);
@@ -2997,7 +3012,7 @@ function veBangKetQua(noi) {
   // Bảng chính
   h += '<div class="the">' + (moCT && giaiThich ? '<div class="mo">' + giaiThich + '</div>' : '') +
     '<div class="mo" style="margin-top:6px"><b>Đúng</b>: số câu điền đúng kết quả cuối cùng và đạt từ 50% trở lên, trên tổng số câu. <b>Tiến độ</b>: trung bình % của tất cả các câu, câu chưa làm tính 0%. Câu Vượt KPI không tính vào hai cột này. ' +
-    (moCT ? (theoBai ? 'Ô từng câu là lần làm cao nhất (dấu ✓ là câu được tính đúng). Kí hiệu: Đ giải đầy đủ, A chỉ điền đáp án, G có mở gợi ý, X có xem toàn bộ lời giải. ' : 'Ô từng ' + (pham === 'tat' ? 'chương' : 'bài') + ' ghi số câu đúng và tiến độ của phần đó. ') : '') + 'Bấm tên học sinh để xem chi tiết.</div>' +
+    (moCT ? (theoBai ? 'Ô từng câu là lần làm cao nhất (dấu ✓ là câu được tính đúng). Kí hiệu: Đ hướng dẫn từng bước, A trả lời ngay, G có mở gợi ý, X có xem toàn bộ lời giải. ' : 'Ô từng ' + (pham === 'tat' ? 'chương' : 'bài') + ' ghi số câu đúng và tiến độ của phần đó. ') : '') + 'Bấm tên học sinh để xem chi tiết.</div>' +
     '<div class="hang-nut" style="align-items:center"><button class="nut nhe nut-ct" id="ql-moct">' + (moCT ? 'Ẩn chi tiết' : 'Xem chi tiết ' + (theoBai ? 'từng câu' : pham === 'tat' ? 'từng chương' : 'từng bài')) + '</button><span class="gian"></span><label for="ql-xep" style="margin:0" class="mo">Sắp xếp</label><select id="ql-xep">' +
     [['ten', 'Theo tên'], ['cao', 'Tiến độ cao xuống thấp'], ['thap', 'Tiến độ thấp lên cao']].map(function (o) { return '<option value="' + o[0] + '"' + (xep === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
     '<div class="bang-cuon"><table class="bang bang-kq"><tr><th>Học sinh</th>' +
@@ -3032,7 +3047,7 @@ function veChiTietHS(tk) {
   ds.forEach(function (r, i) {
     var t = timCau(r.maCau);
     if (window.laMaOT && laMaOT(r.maCau)) { var ctd = {}; try { ctd = JSON.parse(r.chiTiet || '{}'); } catch (e) {}
-      h += '<tr><td style="white-space:nowrap">' + ngayGio(r.tg) + '</td><td>' + esc(timDeOT(r.maCau).tenNgan) + '</td><td><b>' + diemVN(ctd.diem != null ? Math.round(ctd.diem * 100) : r.muc * 10) + ' đ</b>' + (r.chuaXong ? '<br><span class="mo">còn câu bỏ trống</span>' : '') + '</td><td>Cả đề<br><span class="mo">' + Math.round(r.giay / 60) + ' phút</span></td><td><a href="#" data-i="' + i + '">' + r.seed + '</a></td></tr>'; return; }
+      h += '<tr><td style="white-space:nowrap">' + ngayGio(r.tg) + '</td><td>' + esc(timDeOT(r.maCau).tenNgan) + '</td><td><b>' + diemVN(ctd.diem != null ? Math.round(ctd.diem * 100) : r.muc * 10) + ' đ</b>' + (r.chuaXong ? '<br><span class="mo">còn câu bỏ trống</span>' : '') + '</td><td>Cả đề<br><span class="mo">' + Math.round(r.giay / 60) + ' phút</span>' + (window.tomTatTheoDoiOT ? '<br>' + tomTatTheoDoiOT(r) : '') + '</td><td><a href="#" data-i="' + i + '">' + r.seed + '</a></td></tr>'; return; }
     h += '<tr><td style="white-space:nowrap">' + ngayGio(r.tg) + '</td><td title="' + esc(r.tenCau) + '">' + esc(t ? t.dang.maDang.split('.').pop() + ' · ' + t.cau.ten : r.maCau) + '</td><td><span class="diem ' + lopDiem(r.muc) + '">' + r.muc + '%</span>' + (r.chuaXong ? '<br><span class="mo">chưa xong</span>' : '') +
       '</td><td>' + kiHieuCach(r) + '<br><span class="mo">' + (r.cach === 'dapan' ? 'sai ' + r.soSai + ' lần' : r.soGoiY + ' gợi ý, ' + r.soSai + ' ô sai') + '</span></td><td><a href="#" data-i="' + i + '">' + r.seed + '</a></td></tr>';
   });
@@ -3051,14 +3066,14 @@ function xemLaiBai(r) { // dựng lại đúng đề và bài làm của học s
     gt: dong.map(function (d, i) { return (ct.d && ct.d[i] && ct.d[i].g) || (d.o || []).map(function () { return ''; }); }),
     goiY: dong.map(function (d, i) { return !!(ct.d && ct.d[i] && ct.d[i].y); }), khoa: dong.map(function () { return true; }) };
   capNhatDong(S.lam);
-  var h = veDe() + '<div class="the"><b>Bài làm (' + (ct.c === 'dapan' ? 'chỉ điền đáp án: ' + esc(ct.da || '') + (ct.sl ? ', sai ' + ct.sl + ' lần trước đó' : '') : 'giải đầy đủ') + (ct.tb ? ', có xem toàn bộ lời giải' : '') + ')</b>';
+  var h = veDe() + '<div class="the"><b>Bài làm (' + (ct.c === 'dapan' ? 'trả lời ngay: ' + esc(ct.da || '') + (ct.sl ? ', sai ' + ct.sl + ' lần trước đó' : '') : 'hướng dẫn từng bước' + (ct.dc ? ', sau khi trả lời ngay chưa đúng ' + (ct.sl || 1) + ' lần' + (ct.da ? ' (lần cuối ghi ' + esc(ct.da) + ')' : '') : '')) + (ct.tb ? ', có xem toàn bộ lời giải' : '') + ')</b>';
   if (ct.c !== 'dapan') for (var i = 0; i < S.lam.dong.length; i++) h += veDongSoDong(i, 'cham');
   h += '</div>';
   x.innerHTML = h; S.lam = cu;
   x.scrollIntoView({ behavior: 'smooth' });
 }
 function veThongKe(noi) {
-  var du = S.ql.du, bai = baiDangChon(), h = '<div class="the"><div class="mo">Tính trên các lượt Giải đầy đủ của lớp. "Sai" là dòng có ít nhất một ô sai hoặc bỏ trống.</div>';
+  var du = S.ql.du, bai = baiDangChon(), h = '<div class="the"><div class="mo">Tính trên các lượt Hướng dẫn từng bước của lớp. "Sai" là dòng có ít nhất một ô sai hoặc bỏ trống.</div>';
   bai.cau.forEach(function (c) {
     var t = timCau(c.ma); if (!t) return;
     var luot = du.kq.filter(function (r) { return r.maCau === c.ma && r.cach === 'day'; });
@@ -3213,6 +3228,25 @@ function dsLop(lop) {
 .ot-bang-ds td,.ot-bang-ds th{border-bottom:1px solid var(--vien);padding:8px 4px;text-align:left;vertical-align:top}
 .ot-bang-ds th{font-size:12.5px;color:var(--mo);font-weight:600}
 .ot-bang-ds td.d{color:var(--dung);font-weight:700}.ot-bang-ds td.s{color:var(--sai);font-weight:700}
+.ot-nhac{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:40;max-width:min(92vw,460px);background:#fff4dc;color:#7a4b00;border:1.5px solid #f5b37a;border-radius:14px;padding:10px 14px;font-size:14.5px;box-shadow:var(--bong-lon);transition:opacity .4s}
+.td-bang{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.td-bang th,.td-bang td{border:1px solid var(--vien2);padding:6px 7px;text-align:left;vertical-align:top}
+.td-bang th{background:var(--the2);font-size:12.5px;color:var(--mo);font-weight:700}
+.td-bang tr.td-bt td{background:#e3f0ff;color:#0b3a75}
+.td-bang tr.td-bat td{background:#ffe8c2;color:#7a3d00}
+.td-bang tr.td-chua td{color:var(--mo)}
+.td-bang td.so{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.td-chip{display:inline-block;font-size:12.5px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.td-chip.bt{background:#dbeafe;color:#1d4ed8}.td-chip.bat{background:#fed7aa;color:#9a3412}.td-chip.chua{background:var(--the2);color:var(--mo)}
+.td-tom{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.td-tom>div{flex:1;min-width:120px;border-radius:12px;padding:8px 10px;background:var(--the2)}
+.td-tom b{display:block;font-size:20px}
+.td-tom .bat{background:#ffe8c2;color:#7a3d00}.td-tom .bt{background:#e3f0ff;color:#0b3a75}
+.td-ds-roi{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.7}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .td-bang tr.td-bt td,:root:not([data-theme="light"]) .td-tom .bt{background:#0f2747;color:#bfdbfe}:root:not([data-theme="light"]) .td-bang tr.td-bat td,:root:not([data-theme="light"]) .td-tom .bat{background:#4a2a08;color:#fed7aa}:root:not([data-theme="light"]) .ot-nhac{background:#3a2608;color:#fde3b0;border-color:#8a4a1f}}
+:root[data-theme="dark"] .td-bang tr.td-bt td,:root[data-theme="dark"] .td-tom .bt{background:#0f2747;color:#bfdbfe}
+:root[data-theme="dark"] .td-bang tr.td-bat td,:root[data-theme="dark"] .td-tom .bat{background:#4a2a08;color:#fed7aa}
+:root[data-theme="dark"] .ot-nhac{background:#3a2608;color:#fde3b0;border-color:#8a4a1f}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .ds li.ontap{background:linear-gradient(135deg,#0f2a22,#102338);border-color:#1f5a46}}
 :root[data-theme="dark"] .ds li.ontap{background:linear-gradient(135deg,#0f2a22,#102338);border-color:#1f5a46}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .ds li.ontap:has(.mtt){background:linear-gradient(135deg,#3a1d0a,#3a1027);border-color:#8a4a1f}:root:not([data-theme="light"]) .ot-the-tt{background:linear-gradient(135deg,#2b1708,#2b0d1f);border-color:#8a4a1f}:root:not([data-theme="light"]) .ot-muc{background:#4a250c;color:#fdba74}}
@@ -3289,6 +3323,7 @@ function veOnTap(ma, duong) {
     '<tr><td><b>II.</b> Đúng sai (mỗi câu 4 ý)</td><td>' + dem[2] + '</td><td>Đúng 1 ý: 0,1 · 2 ý: 0,25 · 3 ý: 0,5 · 4 ý: 1 điểm</td></tr>' +
     '<tr><td><b>III.</b> Trả lời ngắn</td><td>' + dem[3] + '</td><td>Mỗi câu đúng 0,5 điểm</td></tr></table>' +
     '<p class="mo nho" style="margin:10px 0 0">Em làm lần lượt từng câu. Nút <b>Các câu</b> ở thanh dưới màn hình cho em xem lại: câu đã làm màu <b style="color:#10b981">xanh lá</b>, câu chưa làm màu <b style="color:#ef4444">đỏ</b>. Làm xong bấm <b>Nộp bài</b> để xem điểm, lời giải và nội dung cần ôn tập.</p>' +
+    '<p class="mo nho" style="margin:8px 0 0">' + icOT('gio') + ' Trong lúc làm bài, web ghi lại <b>thời gian làm từng câu</b> và <b>số lần em rời khỏi trang</b> (chuyển tab, mở ứng dụng khác, thoát ra). Thầy cô xem được các thông tin này.</p>' +
     (td ? '<p style="margin:10px 0 0">Điểm cao nhất của em: <span class="ot-chip-diem">' + diemVN(td[0] * 10) + ' điểm</span></p>' : '') +
     '<div class="hang-nut">' + (dang ? '<button class="nut" id="ot-tiep">' + ic('tiep') + 'Làm tiếp bài đang dở (đã làm ' + dang.soDaLam + '/' + de.cau.length + ')</button><button class="nut phu" id="ot-moi">' + ic('lamlai') + 'Làm đề mới</button>'
       : '<button class="nut" id="ot-moi">' + ic('tiep') + 'Bắt đầu làm bài</button>') + '</div></div>';
@@ -3305,20 +3340,63 @@ function batDauOT(ma, duong, dang) {
   var cau = taoDeOnTap(de, seed);
   S.ot = { ma: ma, de: de, duong: duong, seed: seed, cau: cau,
     tl: dang ? dang.tl : cau.map(function (q) { return q.loai === 'ds' ? [null, null, null, null] : q.loai === 'tn' ? null : ''; }),
-    cur: dang ? dang.cur || 0 : 0, batDau: dang ? Date.now() - (dang.giay || 0) * 1000 : Date.now(), xong: false };
+    cur: dang ? dang.cur || 0 : 0, batDau: dang ? Date.now() - (dang.giay || 0) * 1000 : Date.now(), xong: false,
+    tgc: dang && dang.tgc ? dang.tgc : cau.map(function () { return 0; }), roi: dang && dang.roi ? dang.roi : [], moc: 0, roiLuc: 0, dangLam: false };
+  S.ot.cNhin = S.ot.cur;
+  if (dang && dang.luc) { // em thoát khỏi bài (tải lại trang, đóng trang, về màn hình đề) rồi vào lại
+    var tu = dang.roiLuc || dang.luc, d = Math.round((Date.now() - tu) / 1000);
+    if (d >= OT_THOAT_TOI_THIEU) S.ot.roi.push([dang.cur || 0, Math.round(tu / 1000), d, 't']);
+  }
   luuDangLamOT(); veOtLam();
 }
 function soDaLamOT() { var O = S.ot; return O.cau.filter(function (q, i) { return daLamOT(q, O.tl[i]); }).length; }
 function luuDangLamOT() {
   var O = S.ot; if (!O || O.xong) return;
-  luu(khoaLuuOT(O.ma), JSON.stringify({ seed: O.seed, tl: O.tl, cur: O.cur, giay: Math.round((Date.now() - O.batDau) / 1000), soDaLam: soDaLamOT() }));
+  dongHoOT(O);
+  luu(khoaLuuOT(O.ma), JSON.stringify({ seed: O.seed, tl: O.tl, cur: O.cur, giay: Math.round((Date.now() - O.batDau) / 1000), soDaLam: soDaLamOT(),
+    tgc: O.tgc.map(function (x) { return Math.round(x * 10) / 10; }), roi: O.roi, luc: Date.now(), roiLuc: O.roiLuc || 0 }));
 }
+/* ---------- theo dõi thời gian từng câu và số lần rời trang ----------
+   tgc[i]: số giây em thật sự nhìn câu i (trang đang mở, đang được chọn).
+   roi: [câu đang xem, lúc rời (giây Unix), thời gian rời (giây), 'r' rời trang | 't' thoát khỏi bài rồi vào lại] */
+var OT_ROI_TOI_THIEU = 1, OT_THOAT_TOI_THIEU = 5, OT_ROI_TOI_DA = 200;
+function dangNhinOT() { return document.visibilityState !== 'hidden' && (typeof document.hasFocus !== 'function' || document.hasFocus()); }
+function dongHoOT(O, now) { // cộng thời gian vừa nhìn vào câu đang tính, rồi chuyển đồng hồ sang câu hiện tại
+  now = now || Date.now();
+  if (O.moc && O.cNhin != null) O.tgc[O.cNhin] = (O.tgc[O.cNhin] || 0) + Math.max(0, now - O.moc) / 1000;
+  O.cNhin = O.cur;
+  O.moc = O.dangLam && !O.xong && !O.roiLuc && dangNhinOT() ? now : 0;
+}
+function kiemRoiOT() {
+  var O = S.ot; if (!O || O.xong || !O.dangLam) return;
+  var now = Date.now(), nhin = dangNhinOT();
+  if (!nhin && !O.roiLuc) { dongHoOT(O, now); O.roiLuc = now; O.moc = 0; luuDangLamOT(); }
+  else if (nhin && O.roiLuc) {
+    var d = (now - O.roiLuc) / 1000;
+    if (d >= OT_ROI_TOI_THIEU && O.roi.length < OT_ROI_TOI_DA) O.roi.push([O.cNhin != null ? O.cNhin : O.cur, Math.round(O.roiLuc / 1000), Math.round(d), 'r']);
+    O.roiLuc = 0; dongHoOT(O, now); luuDangLamOT();
+    if (d >= OT_ROI_TOI_THIEU) nhacRoiOT(O.roi.length);
+  }
+  else if (nhin && !O.moc) dongHoOT(O, now); // trang vừa được chọn lần đầu: bắt đầu tính giờ
+}
+function dungTheoDoiOT(O) { dongHoOT(O); O.dangLam = false; O.moc = 0; }
+function nhacRoiOT(n) {
+  var c = document.querySelector('.ot-nhac'); if (c) c.remove();
+  c = document.createElement('div'); c.className = 'ot-nhac'; c.setAttribute('role', 'status');
+  c.innerHTML = 'Em vừa rời khỏi trang bài làm (lần ' + n + '). Số lần rời trang được ghi lại cho thầy cô.';
+  document.body.appendChild(c);
+  setTimeout(function () { c.style.opacity = '0'; setTimeout(function () { c.remove(); }, 450); }, 4000);
+}
+document.addEventListener('visibilitychange', kiemRoiOT);
+window.addEventListener('blur', kiemRoiOT); window.addEventListener('focus', kiemRoiOT);
+window.addEventListener('pagehide', function () { var O = S.ot; if (O && !O.xong && O.dangLam) { dongHoOT(O); luuDangLamOT(); } });
 var gioOT = null;
 function dungGioOT() { if (gioOT) { clearInterval(gioOT); gioOT = null; } }
 function chuoiGio(giay) { var m = Math.floor(giay / 60), s = giay % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
 /* ---------- làm từng câu ---------- */
 function veOtLam() {
   dungGioOT(); thanhKiHieu(false);
+  S.ot.dangLam = true; dongHoOT(S.ot);
   var O = S.ot, q = O.cau[O.cur], a = O.tl[O.cur], n = O.cau.length, so = soThuTuCau(O.cau, O.cur), daLam = soDaLamOT();
   var h = dauTrang() + '<div class="duong-dan"><a id="ot-ve">‹ ' + esc(O.de.tenNgan) + '</a><span class="ngan">·</span><span>Mã đề ' + esc(O.seed) + '</span></div>' +
     '<div class="ot-tien-do" title="Đã làm ' + daLam + '/' + n + ' câu"><i style="width:' + Math.round(100 * daLam / n) + '%"></i></div>' +
@@ -3343,7 +3421,7 @@ function veOtLam() {
     '<button class="nut nut-cau" id="ot-cac-cau"><span>' + icOT('luoi') + ' Các câu</span><small>Đã làm ' + daLam + '/' + n + '</small></button>' +
     (O.cur < n - 1 ? '<button class="nut phu" id="ot-sau">Câu sau ›</button>' : '<button class="nut xanh" id="ot-nop2">Nộp bài</button>') + '</div></div>';
   app.innerHTML = h; ganDau();
-  document.getElementById('ot-ve').onclick = function () { luuDangLamOT(); dungGioOT(); veOnTap(O.ma, O.duong); };
+  document.getElementById('ot-ve').onclick = function () { luuDangLamOT(); dungTheoDoiOT(O); dungGioOT(); veOnTap(O.ma, O.duong); };
   document.getElementById('ot-truoc').onclick = function () { if (O.cur > 0) { O.cur--; luuDangLamOT(); veOtLam(); window.scrollTo(0, 0); } };
   var sau = document.getElementById('ot-sau'); if (sau) sau.onclick = function () { O.cur++; luuDangLamOT(); veOtLam(); window.scrollTo(0, 0); };
   document.getElementById('ot-cac-cau').onclick = moBangCauOT;
@@ -3405,13 +3483,14 @@ function xinNopOT() {
   hopThoai(noi, chua.length ? ['Làm tiếp', 'Nộp bài'] : ['Nộp bài', 'Xem lại']).then(function (k) { if ((chua.length && k === 1) || (!chua.length && k === 0)) nopBaiOT(); else if (chua.length) { O.cur = O.cau.findIndex(function (q, i) { return !daLamOT(q, O.tl[i]); }); veOtLam(); } });
 }
 function nopBaiOT() {
-  var O = S.ot; dungGioOT();
+  var O = S.ot; dungGioOT(); if (O.roiLuc) kiemRoiOT(); dungTheoDoiOT(O);
   O.xong = true; O.giay = Math.round((Date.now() - O.batDau) / 1000); O.kq = chamDeOT(O.cau, O.tl); O.tab = null;
   luu(khoaLuuOT(O.ma), null);
   var soSai = O.kq.tung.filter(function (c) { return !c.dung; }).length;
   var gui = { maCau: O.ma, tenCau: O.de.tenNgan, muc: Math.round(O.kq.tram / 10), cach: 'day', soGoiY: 0, xemTB: 0, soSai: soSai,
     chuaXong: O.cau.some(function (q, i) { return !daLamOT(q, O.tl[i]); }), seed: O.seed, giay: O.giay,
-    chiTiet: JSON.stringify({ v: 1, ot: 1, diem: O.kq.tram / 100, tl: O.tl, dc: O.kq.tung.map(function (c) { return c.tram; }) }) };
+    chiTiet: JSON.stringify({ v: 1, ot: 1, diem: O.kq.tram / 100, tl: O.tl, dc: O.kq.tung.map(function (c) { return c.tram; }),
+      tgc: O.tgc.map(function (x) { return Math.round(x); }), roi: O.roi }) };
   veOtKetQua();
   function guiDi() {
     var tt = document.getElementById('trang-thai-luu'); if (!tt) return;
@@ -3507,6 +3586,54 @@ document.addEventListener('click', function (e) {
   var a = e.target.closest && e.target.closest('a[data-lg]');
   if (a && S.ot && S.ot.xong) { e.preventDefault(); moTabOT('lg', Number(a.getAttribute('data-lg'))); }
 });
+/* ---------- phía thầy: thời gian từng câu, rời trang, tự đánh giá bình thường / bất thường ---------- */
+function khungTgOT(c) { return c.tg || (c.phan === 1 ? [20, 240] : c.phan === 2 ? [90, 720] : [60, 900]); }
+function mucDoOT(c) { return c.muc || c.mucDo || ''; }
+function giayVN(s) { s = Math.round(s || 0); if (s < 60) return s + ' giây'; var m = Math.floor(s / 60), g = s % 60; return m + ' phút' + (g ? ' ' + g + ' giây' : ''); }
+function phutGiay(s) { s = Math.round(s || 0); var m = Math.floor(s / 60), g = s % 60; return m + ':' + (g < 10 ? '0' : '') + g; }
+function khungVN(k) { return '<span style="white-space:nowrap">' + phutGiay(k[0]) + '–' + phutGiay(k[1]) + '</span>'; }
+function tenCauOT(de, i) { return OT_LA_MA[de.cau[i].phan] + '.' + soThuTuCau(de.cau, i); }
+function docCtOT(r) { var ct = {}; try { ct = JSON.parse(r.chiTiet || '{}'); } catch (e) {} return ct; }
+// Đánh giá một lượt: null nếu lượt làm trước khi có tính năng theo dõi
+function danhGiaOT(de, ct, cau) {
+  if (!ct || !ct.tgc) return null;
+  var tl = ct.tl || [], roi = ct.roi || [];
+  var ds = de.cau.map(function (c, i) {
+    var t = Number(ct.tgc[i]) || 0, k = khungTgOT(c), ev = roi.filter(function (e) { return e[0] === i; });
+    var lam = cau ? (daLamOT(cau[i], tl[i]) || (cau[i].loai === 'ds' && soYDaChon(tl[i]) > 0)) : tl[i] != null && tl[i] !== '';
+    var dc = ct.dc ? Number(ct.dc[i]) || 0 : null, dung = dc != null && dc >= (c.phan === 1 ? 25 : c.phan === 2 ? 100 : 50), ly = [];
+    // Thầy quy định (29/11/2026): bất thường khi làm ĐÚNG mà nhanh hơn thời gian tối thiểu hợp lí, hoặc có rời trang / thoát app
+    if (dung && t < k[0]) ly.push('Đúng nhưng quá nhanh');
+    if (ev.length) ly.push('Rời trang ' + ev.length + ' lần');
+    return { t: t, k: k, muc: mucDoOT(c), roi: ev.length, roiGiay: ev.reduce(function (s, e) { return s + e[2]; }, 0), lam: lam, ly: ly, dung: dung, tt: ly.length ? 'bat' : lam ? 'bt' : 'chua' };
+  });
+  return { ds: ds, roi: roi, soRoi: roi.length, roiGiay: roi.reduce(function (s, e) { return s + e[2]; }, 0),
+    tong: ds.reduce(function (s, x) { return s + x.t; }, 0), soBat: ds.filter(function (x) { return x.tt === 'bat'; }).length };
+}
+function chipDanhGiaOT(dg) {
+  if (!dg) return '<span class="mo">không có dữ liệu</span>';
+  if (!dg.soBat) return '<span class="td-chip bt">Bình thường</span>';
+  var p = []; if (dg.soRoi) p.push('rời trang ' + dg.soRoi + ' lần'); var nhanh = dg.ds.filter(function (x) { return x.ly.indexOf('Đúng nhưng quá nhanh') >= 0; }).length; if (nhanh) p.push(nhanh + ' câu đúng nhưng quá nhanh');
+  return '<span class="td-chip bat">' + p.join(' · ') + '</span>';
+}
+window.tomTatTheoDoiOT = function (r) { var de = timDeOT(r.maCau); return de ? chipDanhGiaOT(danhGiaOT(de, docCtOT(r), null)) : ''; };
+function theTheoDoiOT(de, ct, cau) {
+  var dg = danhGiaOT(de, ct, cau), h = '<div class="the"><b>Thời gian làm từng câu và rời trang</b>';
+  if (!dg) return h + '<p class="mo nho" style="margin:6px 0 0">Lượt này làm trước khi web có tính năng theo dõi, nên không có dữ liệu thời gian từng câu.</p></div>';
+  h += '<div class="td-tom"><div><span class="mo nho">Thời gian làm bài</span><b>' + phutGiay(dg.tong) + '</b></div>' +
+    '<div class="' + (dg.soRoi ? 'bat' : 'bt') + '"><span class="nho">Rời trang</span><b>' + dg.soRoi + ' lần</b>' + (dg.soRoi ? '<span class="nho">tổng ' + giayVN(dg.roiGiay) + '</span>' : '') + '</div>' +
+    '<div class="' + (dg.soBat ? 'bat' : 'bt') + '"><span class="nho">Câu bất thường</span><b>' + dg.soBat + '/' + de.cau.length + '</b></div></div>' +
+    '<div class="ot-chu-giai"><span><i style="background:#cfe3ff"></i>Bình thường</span><span><i style="background:#ffd9a0"></i>Bất thường: làm đúng nhưng nhanh hơn thời gian tối thiểu, hoặc rời trang (thoát app) khi đang ở câu đó</span></div>' +
+    '<div class="bang-cuon"><table class="td-bang"><tr><th>Câu</th><th>Mức độ</th><th>Kết quả</th><th>Thời gian làm</th><th>Tối thiểu hợp lí</th><th>Rời trang</th><th>Đánh giá</th></tr>' +
+    dg.ds.map(function (x, i) {
+      return '<tr class="td-' + x.tt + '"><td><b>' + tenCauOT(de, i) + '</b></td><td>' + esc(x.muc) + '</td><td>' + (!x.lam ? 'Chưa làm' : x.dung ? 'Đúng' : 'Sai') + '</td><td class="so">' + phutGiay(x.t) + '</td><td class="so">' + phutGiay(x.k[0]) + '</td><td>' + (x.roi ? x.roi + ' lần (' + giayVN(x.roiGiay) + ')' : '–') + '</td><td>' +
+        (x.tt === 'bat' ? x.ly.join(', ') : x.tt === 'bt' ? 'Bình thường' : 'Chưa làm') + '</td></tr>';
+    }).join('') + '</table></div>';
+  if (dg.roi.length) h += '<p style="margin:10px 0 0"><b>Các lần rời trang</b></p><ol class="td-ds-roi">' + dg.roi.map(function (e) {
+    return '<li>' + new Date(e[1] * 1000).toLocaleTimeString('vi-VN') + ', đang ở câu ' + tenCauOT(de, e[0]) + ': ' + (e[3] === 't' ? 'thoát khỏi bài rồi vào lại sau ' : 'rời trang ') + giayVN(e[2]) + '</li>';
+  }).join('') + '</ol>';
+  return h + '<p class="mo nho" style="margin:8px 0 0">Thời gian tối thiểu hợp lí đặt riêng cho từng câu theo dạng câu và mức độ. Thời gian chỉ tính lúc trang bài làm đang mở trước mặt em; lúc rời trang không tính vào thời gian làm. Đây là dấu hiệu để thầy cô xem xét, không tự trừ điểm.</p></div>';
+}
 /* ---------- phía thầy: bảng điểm đề ôn tập và xem lại bài ---------- */
 function veBangOnTap(noi, ma) {
   var du = S.ql.du, de = timDeOT(ma), luot = du.kq.filter(function (r) { return r.maCau === ma; }), tot = {};
@@ -3514,26 +3641,32 @@ function veBangOnTap(noi, ma) {
   var diemR = function (r) { var ct = {}; try { ct = JSON.parse(r.chiTiet || '{}'); } catch (e) {} return ct.diem != null ? Math.round(ct.diem * 100) : r.muc * 10; };
   var daLam = du.hs.filter(function (hs) { return tot[hs.tk.toLowerCase()]; }), tb = daLam.length ? daLam.reduce(function (s, hs) { return s + diemR(tot[hs.tk.toLowerCase()].cao); }, 0) / daLam.length : 0;
   // tỉ lệ đúng từng câu (trên lượt cao nhất của mỗi bạn)
-  var dungCau = de.cau.map(function () { return 0; });
+  var dungCau = de.cau.map(function () { return 0; }), tgCau = de.cau.map(function () { return []; }), batCau = de.cau.map(function () { return 0; }), coTD = 0;
+  daLam.forEach(function (hs) { var r = tot[hs.tk.toLowerCase()].cao, dg = danhGiaOT(de, docCtOT(r), null); if (!dg) return; coTD++;
+    dg.ds.forEach(function (x, i) { if (x.lam) tgCau[i].push(x.t); if (x.tt === 'bat') batCau[i]++; }); });
+  var trungVi = function (a) { if (!a.length) return null; a = a.slice().sort(function (x, y) { return x - y; }); var m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
   daLam.forEach(function (hs) { var ct = {}; try { ct = JSON.parse(tot[hs.tk.toLowerCase()].cao.chiTiet || '{}'); } catch (e) {} (ct.dc || []).forEach(function (t, i) { var td = de.cau[i].phan === 1 ? 25 : de.cau[i].phan === 2 ? 100 : 50; if (t >= td) dungCau[i]++; }); });
   var h = '<div class="the"><h3 style="margin:0 0 10px;font-size:16px">' + esc(de.ten) + ' (Lớp ' + esc(de.lop) + ')</h3><div class="o-tk">' +
     '<div><span class="so">' + daLam.length + '/' + du.hs.length + '</span><span class="mo">bạn đã làm</span></div>' +
     '<div><span class="so">' + (daLam.length ? diemVN(Math.round(tb)) : '–') + '</span><span class="mo">điểm TB (lần cao nhất)</span></div>' +
     '<div><span class="so">' + luot.length + '</span><span class="mo">lượt làm</span></div></div></div>' +
-    '<div class="the"><div class="mo">Điểm thang 10 theo cấu trúc mới. Mỗi lượt là một đề khác số liệu. Bấm tên học sinh để xem từng lượt và bài làm.</div><div class="bang-cuon"><table class="bang"><tr><th>Học sinh</th><th>Điểm cao nhất</th><th>Lần gần nhất</th><th>Số lần</th></tr>' +
+    '<div class="the"><div class="mo">Điểm thang 10 theo cấu trúc mới. Mỗi lượt là một đề khác số liệu. Bấm tên học sinh để xem từng lượt và bài làm.</div><div class="bang-cuon"><table class="bang"><tr><th>Học sinh</th><th>Điểm cao nhất</th><th>Lần gần nhất</th><th>Số lần</th><th>Theo dõi (lần cao nhất)</th></tr>' +
     du.hs.map(function (hs) {
       var c = tot[hs.tk.toLowerCase()];
-      return '<tr><td><a href="#" data-tk="' + esc(hs.tk) + '">' + esc(hs.hoTen) + '</a></td>' + (c ? '<td><b>' + diemVN(diemR(c.cao)) + '</b></td><td>' + diemVN(diemR(c.cuoi)) + ' <span class="mo">(' + ngayGio(c.cuoi.tg) + ')</span></td><td>' + c.lan + '</td>' : '<td class="mo">chưa làm</td><td></td><td></td>') + '</tr>';
+      return '<tr><td><a href="#" data-tk="' + esc(hs.tk) + '">' + esc(hs.hoTen) + '</a></td>' + (c ? '<td><b>' + diemVN(diemR(c.cao)) + '</b></td><td>' + diemVN(diemR(c.cuoi)) + ' <span class="mo">(' + ngayGio(c.cuoi.tg) + ')</span></td><td>' + c.lan + '</td><td>' + chipDanhGiaOT(danhGiaOT(de, docCtOT(c.cao), null)) + '</td>' : '<td class="mo">chưa làm</td><td></td><td></td><td></td>') + '</tr>';
     }).join('') + '</table></div></div>';
-  if (daLam.length) h += '<div class="the"><b>Tỉ lệ bạn làm đúng từng câu</b><div class="mo nho">Tính trên lần làm cao nhất của mỗi bạn; câu đúng sai tính là đúng khi đúng cả 4 ý.</div><div class="bang-cuon"><table class="bang"><tr><th>Câu</th><th>Nội dung</th><th>Đúng</th></tr>' +
-    de.cau.map(function (c, i) { var pt = Math.round(100 * dungCau[i] / daLam.length); return '<tr><td>' + OT_LA_MA[c.phan] + '.' + soThuTuCau(de.cau, i) + '</td><td>' + tex(c.chuDe) + '</td><td><span class="diem ' + lopDiem(pt) + '">' + pt + '%</span></td></tr>'; }).join('') + '</table></div></div>';
+  if (daLam.length) h += '<div class="the"><b>Tỉ lệ bạn làm đúng từng câu</b><div class="mo nho">Tính trên lần làm cao nhất của mỗi bạn; câu đúng sai tính là đúng khi đúng cả 4 ý.</div><div class="bang-cuon"><table class="bang"><tr><th>Câu</th><th>Nội dung</th><th>Mức độ</th><th>Đúng</th><th>Thời gian (trung vị)</th><th>Tối thiểu hợp lí</th><th>Bạn bất thường</th></tr>' +
+    de.cau.map(function (c, i) { var pt = Math.round(100 * dungCau[i] / daLam.length), tv = trungVi(tgCau[i]), k = khungTgOT(c), ngoai = tv != null && tv < k[0];
+      return '<tr><td>' + OT_LA_MA[c.phan] + '.' + soThuTuCau(de.cau, i) + '</td><td>' + tex(c.chuDe) + '</td><td>' + esc(mucDoOT(c)) + '</td><td><span class="diem ' + lopDiem(pt) + '">' + pt + '%</span></td>' +
+        '<td>' + (tv == null ? '–' : '<span class="td-chip ' + (ngoai ? 'bat' : 'bt') + '">' + phutGiay(tv) + '</span>') + '</td><td>' + phutGiay(k[0]) + '</td><td>' + (coTD ? (batCau[i] ? '<span class="td-chip bat">' + batCau[i] + '/' + coTD + '</span>' : '<span class="td-chip bt">0/' + coTD + '</span>') : '–') + '</td></tr>'; }).join('') + '</table></div>' +
+    (coTD < daLam.length ? '<p class="mo nho" style="margin:6px 0 0">' + (daLam.length - coTD) + ' bạn có lần cao nhất làm trước khi có tính năng theo dõi thời gian, không tính vào hai cột thời gian.</p>' : '') + '</div>';
   noi.innerHTML = h;
   noi.querySelectorAll('a[data-tk]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); veChiTietHS(a.getAttribute('data-tk')); }; });
 }
 function xemLaiBaiOT(r, x) {
   var de = timDeOT(r.maCau), ct = {}; try { ct = JSON.parse(r.chiTiet || '{}'); } catch (e) {}
   var cau = taoDeOnTap(de, Number(r.seed)), tl = ct.tl || [], kq = chamDeOT(cau, tl);
-  x.innerHTML = '<div class="the"><b>' + esc(de.tenNgan) + ' · Mã đề ' + esc(r.seed) + ' · ' + diemVN(kq.tram) + ' điểm</b><div class="mo nho">Đề và bài làm của học sinh, có lời giải.</div></div>' +
+  x.innerHTML = '<div class="the"><b>' + esc(de.tenNgan) + ' · Mã đề ' + esc(r.seed) + ' · ' + diemVN(kq.tram) + ' điểm</b><div class="mo nho">Đề và bài làm của học sinh, có lời giải.</div></div>' + theTheoDoiOT(de, ct, cau) +
     cau.map(function (q, i) { return theLoiGiaiOT(cau, i, tl[i], kq.tung[i]); }).join('');
   x.scrollIntoView({ behavior: 'smooth' });
 }
