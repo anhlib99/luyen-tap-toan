@@ -305,6 +305,8 @@ label{font-size:13.5px;font-weight:600;color:var(--mo);display:block;margin:12px
 .the-video.dang-xem{border-color:var(--chinh);background:var(--chinh2)}
 .anh-kieu{flex:none;width:76px;height:76px;border-radius:12px;background:#fff;border:1px solid var(--vien);overflow:hidden}
 .anh-kieu svg{width:100%;height:100%}
+.ic-lt{display:flex;align-items:center;justify-content:center;font-size:34px;background:#EEF3FF}
+.the-lt{border-color:#9DB4F0}
 .chu-video{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
 #vd-xem{scroll-margin-top:84px}
 .pa-chu{display:block;text-align:left;line-height:1.7}.chu-video small{color:var(--mo)}
@@ -1546,11 +1548,12 @@ var DANG_TOAN = window.DANG_TOAN || [];
 
   // Hình nhỏ 4 kiểu cho thẻ video (theo đúng 4 ví dụ của thầy)
   var VD = [{ al: 0.5, be: 0.5, x0: -1, R: 2 }, { al: -2, be: 2, x0: 1, R: -2 }, { al: 2, be: 5, x0: -1, R: -2 }, { al: -0.5, be: 0.5, x0: 1, R: 2 }];
-  var THOI_LUONG = ['16 phút', '11 phút', '10 phút', '10 phút'];
+  var THOI_LUONG = ['11 phút', '11 phút', '10 phút', '10 phút'];
 
   DANG_TOAN.push({
     lop: 12, chuong: 'Chương I. Ứng dụng đạo hàm để khảo sát và vẽ đồ thị của hàm số', bai: 'Bài 4. Khảo sát sự biến thiên và vẽ đồ thị của hàm số',
     maDang: 'L12.C1.B4.D1', tenDang: 'Đồ thị hàm số bậc hai trên bậc nhất',
+    videoLT: { ten: 'Kiến thức cần nhớ', src: 'video/kien-thuc-can-nho.mp4', thoiLuong: '5 phút' },
     video: KIEU.map(function (ten, i) {
       return { ten: ten, src: 'video/vi-du-' + (i + 1) + '.mp4', thoiLuong: THOI_LUONG[i], hinh: veDoThi(VD[i], khungChung([VD[i]]), true) };
     }),
@@ -2827,7 +2830,7 @@ function veTrangChu(duong) {
   }
   var dangVideo = duong.length === 4 ? DANG_TOAN.filter(function (d) { return d.maDang === duong[3]; })[0] : null;
   html += '<h2 class="tieu-de">' + esc(tieuDe) + '</h2>' + (phuDe ? '<p class="phu-de">' + esc(phuDe) + '</p>' : '<div style="height:8px"></div>') +
-    (dangVideo && dangVideo.video ? '<button class="nut-video" id="xem-hd"><span class="ic-video">▶</span><span><b>Xem hướng dẫn</b><small>' + dangVideo.video.length + ' video bài giảng của thầy, em chọn kiểu đồ thị để xem</small></span></button>' : '') +
+    (dangVideo && dangVideo.video ? '<button class="nut-video" id="xem-hd"><span class="ic-video">▶</span><span><b>Xem hướng dẫn</b><small>' + (dangVideo.videoLT ? 'Video kiến thức cần nhớ và ' : '') + dangVideo.video.length + ' video ví dụ của thầy</small></span></button>' : '') +
     '<ul class="ds' + (duong.length === 0 ? ' luoi' : '') + '">' + muc.map(function (m, i) {
     return '<li data-i="' + i + '"' + (m.kpi ? ' class="kpi"' : m.ontap ? ' class="ontap"' : '') + '><span class="o-bieu-tuong m' + m.mau + '">' + esc(m.bt) + '</span><span class="ds-chu"><b>' + esc(m.ten) + '</b>' + (m.chip || '') +
       (m.mo ? '<small>' + esc(m.mo) + '</small>' : '') + (m.td != null ? '<span class="thanh-td"><i style="width:' + m.td + '%"></i></span>' : '') +
@@ -2856,21 +2859,27 @@ function ganLoiVideo(goc) {
 function veVideo(dang, duong, chon) {
   thanhKiHieu(false); S.lam = null;
   var ds = dang.cau.filter(function (q) { return !q.kpi; });
-  var h = dauTrang() + '<div class="duong-dan"><a id="vd-ve">‹ Danh sách câu</a></div><h2 class="tieu-de">Xem hướng dẫn</h2><p class="phu-de">' + esc(dang.tenDang) + '. Em chọn một kiểu đồ thị để xem video, xem xong bấm làm bài tập kiểu đó.</p>';
-  if (chon >= 0) {
+  var h = dauTrang() + '<div class="duong-dan"><a id="vd-ve">‹ Danh sách câu</a></div><h2 class="tieu-de">Xem hướng dẫn</h2><p class="phu-de">' + esc(dang.tenDang) + '. ' + (dang.videoLT ? 'Em xem video Kiến thức cần nhớ trước, rồi chọn một kiểu đồ thị để xem ví dụ' : 'Em chọn một kiểu đồ thị để xem video') + ', xem xong bấm làm bài tập kiểu đó.</p>';
+  if (chon === 'lt' && dang.videoLT) {
+    var lt = dang.videoLT;
+    h += '<div class="the" id="vd-xem"><div class="chip-hang"><span class="chip">Xem trước</span>' + (lt.thoiLuong ? '<span class="chip">' + esc(lt.thoiLuong) + '</span>' : '') + '</div><h3 style="margin:6px 0 10px">' + esc(lt.ten) + '</h3>' + theVideo(lt) +
+      '<div class="hang-nut"><button class="nut" id="vd-tiep">Xem Ví dụ 1 ' + ic('tiep') + '</button></div></div>';
+  }
+  if (typeof chon === 'number' && chon >= 0) {
     var v = dang.video[chon];
     h += '<div class="the" id="vd-xem"><div class="chip-hang"><span class="chip">Ví dụ ' + (chon + 1) + '</span>' + (v.thoiLuong ? '<span class="chip">' + esc(v.thoiLuong) + '</span>' : '') + '</div><h3 style="margin:6px 0 10px">' + esc(v.ten) + '</h3>' + theVideo(v) +
       (ds[chon] ? '<div class="hang-nut"><button class="nut" id="vd-lam">Làm bài tập kiểu này ' + ic('tiep') + '</button></div>' : '') + '</div>';
   }
-  h += '<div class="luoi-video">' + dang.video.map(function (v, i) {
+  h += '<div class="luoi-video">' + (dang.videoLT ? '<button class="the-video the-lt' + (chon === 'lt' ? ' dang-xem' : '') + '" data-i="lt"><span class="anh-kieu ic-lt">📘</span><span class="chu-video"><small>Xem trước' + (dang.videoLT.thoiLuong ? ' · ' + esc(dang.videoLT.thoiLuong) : '') + '</small><b>' + esc(dang.videoLT.ten) + '</b></span><span class="nut-phat">' + (chon === 'lt' ? 'Đang xem' : '▶ Xem') + '</span></button>' : '') + dang.video.map(function (v, i) {
     return '<button class="the-video' + (i === chon ? ' dang-xem' : '') + '" data-i="' + i + '"><span class="anh-kieu">' + (v.hinh || '') + '</span><span class="chu-video"><small>Ví dụ ' + (i + 1) + (v.thoiLuong ? ' · ' + esc(v.thoiLuong) : '') + '</small><b>' + esc(v.ten) + '</b>' +
       (ds[i] ? nhanMuc(S.tienDo[ds[i].maCau]) : '') + '</span><span class="nut-phat">' + (i === chon ? 'Đang xem' : '▶ Xem') + '</span></button>';
   }).join('') + '</div>';
   app.innerHTML = h; ganDau(); ganLoiVideo(app);
   document.getElementById('vd-ve').onclick = function () { veTrangChu(duong); };
-  app.querySelectorAll('.the-video').forEach(function (b) { b.onclick = function () { veVideo(dang, duong, Number(b.getAttribute('data-i'))); }; });
+  app.querySelectorAll('.the-video').forEach(function (b) { b.onclick = function () { var di = b.getAttribute('data-i'); veVideo(dang, duong, di === 'lt' ? 'lt' : Number(di)); }; });
+  var tiep = document.getElementById('vd-tiep'); if (tiep) tiep.onclick = function () { veVideo(dang, duong, 0); };
   var lam = document.getElementById('vd-lam'); if (lam) lam.onclick = function () { batDauCau(ds[chon].maCau, duong); };
-  if (chon >= 0) document.getElementById('vd-xem').scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
+  if (chon === 'lt' || chon >= 0) document.getElementById('vd-xem').scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
 }
 function xemVideoNho(v) { // xem video ngay trong câu đang làm (không mất bài đang làm)
   var h = document.getElementById('hop-thoai');
