@@ -286,6 +286,32 @@ label{font-size:13.5px;font-weight:600;color:var(--mo);display:block;margin:12px
 .dang-tai::before{content:"";display:block;width:30px;height:30px;margin:0 auto 10px;border-radius:50%;border:3px solid var(--chinh2);border-top-color:var(--chinh);animation:quay .8s linear infinite}
 @keyframes quay{to{transform:rotate(360deg)}}
 .trong{text-align:center;padding:30px 16px;color:var(--mo)}
+
+/* ô chọn hình (bảng biến thiên, đồ thị) và video hướng dẫn */
+.o.luoi-hinh{display:grid;grid-template-columns:1fr;gap:8px;width:100%;margin-top:6px}
+@media (min-width:620px){.o.luoi-hinh{grid-template-columns:1fr 1fr}}
+.chon-nut.chon-hinh{position:relative;padding:22px 6px 6px;margin:0;text-align:center;width:100%}
+.chon-nut.chon-hinh svg{width:100%;height:auto;display:block}
+.nhan-pa{position:absolute;left:8px;top:4px;font-size:13px;color:var(--chinh)}
+.o-hien.o-hinh,.o-chip .gt svg{display:block;max-width:360px;width:100%}
+.o-hien.o-hinh svg,.dap-an-dung svg{width:100%;max-width:360px;height:auto;display:block}
+.svg-bbt text,.svg-dt text{font-family:"Times New Roman","Liberation Serif",serif;fill:currentColor}
+.nut-video{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:4px 0 14px;padding:14px 16px;border-radius:18px;border:0;color:#fff;background:linear-gradient(120deg,#e8505b,#f08a4b);box-shadow:var(--bong)}
+.nut-video b{display:block;font-size:17px}.nut-video small{opacity:.92}
+.ic-video{flex:none;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:18px}
+.luoi-video{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
+@media (min-width:620px){.luoi-video{grid-template-columns:1fr 1fr}}
+.the-video{display:flex;align-items:center;gap:12px;text-align:left;background:var(--the);color:var(--chu);border:1.5px solid var(--vien);border-radius:18px;padding:10px 12px;box-shadow:var(--bong)}
+.the-video.dang-xem{border-color:var(--chinh);background:var(--chinh2)}
+.anh-kieu{flex:none;width:76px;height:76px;border-radius:12px;background:#fff;border:1px solid var(--vien);overflow:hidden}
+.anh-kieu svg{width:100%;height:100%}
+.chu-video{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+#vd-xem{scroll-margin-top:84px}
+.pa-chu{display:block;text-align:left;line-height:1.7}.chu-video small{color:var(--mo)}
+.nut-phat{flex:none;font-size:13px;font-weight:700;color:var(--chinh)}
+.video{width:100%;border-radius:14px;background:#000;aspect-ratio:16/9;display:block}
+.nho-video{margin:10px 0 0;width:100%}
+#hop-thoai .the.the-rong{max-width:760px}
 </style>
 </head>
 <body>
@@ -328,7 +354,7 @@ var MT = (function () {
     return s;
   }
 
-  function tach(s, dauChamThapPhan) {
+  function tach(s, dauChamThapPhan, bienX) {
     var t = [], i = 0, m;
     while (i < s.length) {
       var r = s.slice(i);
@@ -339,6 +365,7 @@ var MT = (function () {
       if (r.indexOf('pi') === 0) { t.push({ t: 'n', v: Math.PI, pi: true }); i += 2; continue; }
       if (r.indexOf('do') === 0) { t.push({ t: 'do' }); i += 2; continue; }
       var c = s[i];
+      if (bienX && c === 'x') { t.push({ t: 'x' }); i++; continue; }
       if (c === '.') { t.push({ t: '*', cham: true }); i++; continue; }
       if ('+-*/^()'.indexOf(c) >= 0) { t.push({ t: c }); i++; continue; }
       throw new Error('Không đọc được kí tự "' + c + '"');
@@ -350,10 +377,10 @@ var MT = (function () {
     tuyChon = tuyChon || {};
     var s = chuan(str);
     if (!s) throw new Error('Em chưa điền');
-    var tk = tach(s, tuyChon.dauChamThapPhan), i = 0;
+    var tk = tach(s, tuyChon.dauChamThapPhan, tuyChon.bienX), i = 0;
     function xem() { return tk[i]; }
     function lay(t) { var x = tk[i]; if (!x || (t && x.t !== t)) throw new Error('Biểu thức chưa đúng cách gõ'); i++; return x; }
-    function batDauThuaSo(x) { return x && (x.t === 'n' || x.t === 'can' || x.t === '('); }
+    function batDauThuaSo(x) { return x && (x.t === 'n' || x.t === 'can' || x.t === '(' || x.t === 'x'); }
     function tong() {
       var a = tich();
       while (xem() && (xem().t === '+' || xem().t === '-')) { var o = lay().t; a = { op: o, a: a, b: tich() }; }
@@ -383,6 +410,7 @@ var MT = (function () {
     function coBan() {
       var x = lay();
       if (x.t === 'n') return { op: 'n', v: x.v, pi: x.pi };
+      if (x.t === 'x') return { op: 'x' };
       if (x.t === 'can') {
         var y = xem();
         if (y && y.t === '(') return { op: 'can', a: coBan() };
@@ -397,9 +425,12 @@ var MT = (function () {
     return cay;
   }
 
+  var BIEN_X = NaN; // giá trị của x khi tính biểu thức có biến (ô kiểu hamX)
+  function tinhTaiX(cay, x) { BIEN_X = x; var v = tinh(cay); BIEN_X = NaN; return v; }
   function tinh(n) {
     switch (n.op) {
       case 'n': return n.v;
+      case 'x': return BIEN_X;
       case '+': return tinh(n.a) + tinh(n.b);
       case '-': return tinh(n.a) - tinh(n.b);
       case '*': return tinh(n.a) * tinh(n.b);
@@ -427,6 +458,7 @@ var MT = (function () {
   function sangTex(n) {
     switch (n.op) {
       case 'n': return n.pi ? '\\pi' : so(n.v);
+      case 'x': return 'x';
       case '+': return sangTex(n.a) + '+' + sangTex(n.b);
       case '-': return sangTex(n.a) + '-' + sangTex(n.b);
       case '*':
@@ -463,6 +495,10 @@ var MT = (function () {
     if (o.kiemTra) { var r = o.kiemTra(giaTri); return typeof r === 'object' ? r : { dung: !!r }; }
     try {
       if (o.k === 'chon') return { dung: Number(giaTri) === o.d };
+      if (o.k === 'hamX') { // biểu thức theo x: so giá trị tại vài điểm (chấp nhận mọi dạng tương đương)
+        var cx = docBieuThuc(giaTri, { bienX: true });
+        return { dung: o.mau.every(function (x) { return bang(tinhTaiX(cx, x), o.f(x)); }) };
+      }
       if (o.k === 'vecto') {
         var a = chuanVecto(giaTri), b = o.d.slice().sort();
         return { dung: !!a && a.join('+') === b.join('+') };
@@ -491,7 +527,7 @@ var MT = (function () {
         });
         return a.replace(/\b([a-z])(\d)\b/gi, '\\overrightarrow{$1_$2}');
       }
-      return sangTex(docBieuThuc(giaTri, { dauChamThapPhan: o.k === 'thapphan' }));
+      return sangTex(docBieuThuc(giaTri, { dauChamThapPhan: o.k === 'thapphan', bienX: o.k === 'hamX' }));
     } catch (e) { return null; }
   }
 
@@ -513,7 +549,7 @@ var MT = (function () {
   }
 
   return { ucln: ucln, rutCan: rutCan, so: so, tron: tron, docBieuThuc: docBieuThuc, tinh: tinh,
-    canOMau: canOMau, sangTex: sangTex, chamO: chamO, xemTruoc: xemTruoc, tinhMuc: tinhMuc, bang: bang, docVectoTen: docVectoTen };
+    canOMau: canOMau, sangTex: sangTex, chamO: chamO, xemTruoc: xemTruoc, tinhMuc: tinhMuc, bang: bang, tinhTaiX: tinhTaiX, docVectoTen: docVectoTen };
 })();
 if (typeof window !== 'undefined') window.MT = MT;
 </script>
@@ -1187,6 +1223,347 @@ var DANG_TOAN = window.DANG_TOAN || [];
       dapAn: function (p) { return { k: 'so', d: p.tron, hien: '' + p.tron, donVi: 'N' }; }
     }]
   });
+})();
+
+/* ---------- Lớp 12 - Chương I - Bài 4 - Dạng: đồ thị hàm số bậc hai trên bậc nhất ----------
+   y = (ax² + bx + c)/(px + q) = αx + β + R/(x − x0), α = a/p, R = r/p.
+   4 kiểu (theo 4 video của thầy): có/không cực trị × nét cuối hướng lên (a/p > 0) / hướng xuống (a/p < 0).
+   Lời giải gọn theo đúng ảnh "Lời giải gọn – ghi vào tập" của thầy; ô ở chỗ thầy khoanh/gạch đỏ;
+   đạo hàm, bảng biến thiên, đồ thị: chọn 1 trong 4 phương án. */
+(function () {
+  var KIEU = ['Hai cực trị, nét cuối hướng lên', 'Hai cực trị, nét cuối hướng xuống', 'Không cực trị, nét cuối hướng lên', 'Không cực trị, nét cuối hướng xuống'];
+  function ucln(a, b) { return MT.ucln(a, b); }
+  function ps(n, d) { if (d < 0) { n = -n; d = -d; } var g = ucln(n, d) || 1; return [n / g, d / g]; }
+  function gtPs(f) { return f[0] / f[1]; }
+  function psTex(f) { f = ps(f[0], f[1]); return f[1] === 1 ? String(f[0]) : (f[0] < 0 ? '-' : '') + '\\dfrac{' + Math.abs(f[0]) + '}{' + f[1] + '}'; }
+  function cong(f) { return (f[0] < 0 ? '' : '+') + psTex(f); }
+  function daThuc(cs) {
+    var bac = cs.length - 1, s = '';
+    cs.forEach(function (c, i) {
+      var m = bac - i; if (c === 0) return;
+      var hs = Math.abs(c) === 1 && m > 0 ? '' : String(Math.abs(c));
+      s += (c < 0 ? '-' : (s ? '+' : '')) + hs + (m === 0 ? '' : m === 1 ? 'x' : 'x^' + m);
+    });
+    return s || '0';
+  }
+  function soTex(x) { return x === Infinity ? '+\\infty' : x === -Infinity ? '-\\infty' : (Math.abs(x - Math.round(x)) < 1e-9 ? String(Math.round(x)) : psTexSo(x)); }
+  function psTexSo(x) { for (var d = 2; d <= 12; d++) if (Math.abs(x * d - Math.round(x * d)) < 1e-9) return psTex([Math.round(x * d), d]); return MT.so(x); }
+  function diemTex(ds) { return ds.map(function (d) { return '\\left(' + soTex(d[0]) + ';' + soTex(d[1]) + '\\right)'; }).join(',\\ '); }
+  function texTCX(al, be) {
+    var s = al[1] === 1 ? (al[0] === 1 ? '' : al[0] === -1 ? '-' : al[0]) + 'x'
+      : (al[0] < 0 ? '-' : '') + '\\dfrac{' + (Math.abs(al[0]) === 1 ? '' : Math.abs(al[0])) + 'x}{' + al[1] + '}';
+    return be[0] !== 0 ? s + cong(be) : s;
+  }
+
+  /* ----- đọc cách gõ: điểm, khoảng, "không có" ----- */
+  function chuanChu(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/[\s.]+/g, ''); }
+  function laKhongCo(s) { return /^(khongco|ko|kco|k0|khong|kc|kcat|khongcat|khongcatox|khongcatoy|khongcogiaodiem|∅)$/.test(chuanChu(s)); }
+  function soCuaGo(t) {
+    var u = String(t).replace(/[−–]/g, '-').replace(/vocuc|vc|inf|oo/g, '∞');
+    if (/^\+?∞$/.test(u)) return Infinity;
+    if (u === '-∞') return -Infinity;
+    try { return MT.tinh(MT.docBieuThuc(u)); } catch (e) { return NaN; }
+  }
+  function tachCap(noi) {
+    var p = noi.split(';'); if (p.length === 2) return p;
+    if (p.length === 1) { var c = noi.split(','); if (c.length === 2) return c; }
+    return null;
+  }
+  function docDiem(s) { // 'khong' | [[x, y], ...] | null
+    if (laKhongCo(s)) return 'khong';
+    var t = String(s == null ? '' : s).replace(/\s+/g, '').replace(/[−–]/g, '-'), ds = [], m, re = /\(([^()]*)\)/g;
+    while ((m = re.exec(t))) {
+      var c = tachCap(m[1]); if (!c) return null;
+      var x = soCuaGo(c[0]), y = soCuaGo(c[1]);
+      if (!isFinite(x) || !isFinite(y)) return null;
+      ds.push([x, y]);
+    }
+    if (!ds.length || t.replace(re, '').replace(/[,;&]|va|và|i|a|b|m|n/gi, '')) return null;
+    return ds;
+  }
+  function cungDiem(ds, mong) {
+    if (mong === 'khong' || ds === 'khong') return ds === mong;
+    if (!ds || ds.length !== mong.length) return false;
+    var con = mong.slice();
+    return ds.every(function (d) {
+      for (var i = 0; i < con.length; i++) if (MT.bang(d[0], con[i][0]) && MT.bang(d[1], con[i][1])) { con.splice(i, 1); return true; }
+      return false;
+    });
+  }
+  function xemDiem(g) {
+    var ds = docDiem(g); if (!ds) return null;
+    if (ds === 'khong') return '\\text{không có}';
+    var t = String(g).replace(/\s+/g, '').replace(/[−–]/g, '-'), out = [], m, re = /\(([^()]*)\)/g;
+    while ((m = re.exec(t))) { var c = tachCap(m[1]); out.push('\\left(' + MT.sangTex(MT.docBieuThuc(c[0])) + ';' + MT.sangTex(MT.docBieuThuc(c[1])) + '\\right)'); }
+    return out.join(',\\ ');
+  }
+  function oDiem(mong, rong) {
+    return { k: 'diem', rong: rong || 8, hien: mong === 'khong' ? '\\text{không có}' : diemTex(mong),
+      kiemTra: function (g) { var ds = docDiem(g); if (!ds) return { dung: false, lyDo: 'Em ghi điểm dạng (x;y), hoặc ghi "không có"' }; return { dung: cungDiem(ds, mong) }; },
+      xemTruoc: xemDiem };
+  }
+  function docKhoang(s) {
+    var t = String(s == null ? '' : s).replace(/\s+/g, '').replace(/[−–]/g, '-'), m = /^\(([^()]*)\)$/.exec(t);
+    if (!m) return null; var c = tachCap(m[1]); if (!c) return null;
+    var a = soCuaGo(c[0]), b = soCuaGo(c[1]);
+    return isNaN(a) || isNaN(b) || a >= b ? null : [a, b];
+  }
+  function bangKhoang(k, mong) { return !!k && [0, 1].every(function (i) { return k[i] === mong[i] || MT.bang(k[i], mong[i]); }); }
+  function oKhoang(mong, khac) { // khac: khoảng còn lại (hai ô "... và ..." đổi chỗ được)
+    return { k: 'khoang', rong: 9, hien: '\\left(' + soTex(mong[0]) + ';' + soTex(mong[1]) + '\\right)',
+      kiemTra: function (g) { var k = docKhoang(g); if (!k) return { dung: false, lyDo: 'Em ghi khoảng dạng (a;b), vô cực gõ ∞' }; return { dung: bangKhoang(k, mong) || (!!khac && bangKhoang(k, khac)) }; },
+      xemTruoc: function (g) { var k = docKhoang(g); return k ? '\\left(' + soTex(k[0]) + ';' + soTex(k[1]) + '\\right)' : null; } };
+  }
+  function hai(g1, A, B, la) { return la(g1, B) ? [B, A] : [A, B]; } // ô thứ hai lấy giá trị còn lại
+
+  /* ----- các bộ số ----- */
+  var BO = [[], [], [], []];
+  [1, 2].forEach(function (p) { [1, 2].forEach(function (A) { [-3, -2, -1, 1, 2, 3].forEach(function (x0) { [-3, -2, -1, 0, 1, 2, 3].forEach(function (yI) {
+    [0, 1, 2, 3].forEach(function (k) {
+      var coCT = k < 2, a = k % 2 === 0 ? A : -A, ds = coCT ? [1, 2] : [1, 2, 3, 4, 5, 6];
+      ds.forEach(function (t) {
+        var r = coCT ? a * t * t : (a > 0 ? -t : t), q = -p * x0, bp = yI * p - a * x0; // β·p
+        var b = -a * x0 + bp, c = -bp * x0 + r;
+        if (c === 0 || ucln(ucln(ucln(a, b), ucln(c, p)), q) !== 1) return;
+        var delta = b * b - 4 * a * c, can = Math.round(Math.sqrt(Math.max(delta, 0)));
+        if (delta === 0 || (delta > 0 && can * can !== delta)) return;
+        var nghiem = delta > 0 ? [(-b - can) / (2 * a), (-b + can) / (2 * a)].sort(function (u, v) { return u - v; }) : [];
+        if (nghiem.some(function (x) { return Math.abs(x) > 6; })) return;
+        var al = a / p, yCT = coCT ? [yI - 2 * al * t, yI + 2 * al * t] : [];
+        if (yCT.some(function (y) { return Math.abs(y) > 8; }) || Math.abs(c / q) > 8) return;
+        BO[k].push({ a: a, b: b, c: c, p: p, q: q, x0: x0, yI: yI, t: coCT ? t : 0, r: r });
+      });
+    });
+  }); }); }); });
+
+  /* ----- tính toán một hàm g = {al, be, x0, R}: y = al·x + be + R/(x − x0) ----- */
+  function giaTri(g, x) { return g.al * x + g.be + g.R / (x - g.x0); }
+  function cucTri(g) { if (g.al * g.R <= 0) return []; var t = Math.sqrt(g.R / g.al); return [g.x0 - t, g.x0 + t].map(function (x) { return [x, giaTri(g, x)]; }); }
+  function giaoOx(g) { // (al x + be)(x − x0) + R = 0
+    var A = g.al, B = g.be - g.al * g.x0, C = g.R - g.be * g.x0, D = B * B - 4 * A * C;
+    if (D < 0) return []; return [(-B - Math.sqrt(D)) / (2 * A), (-B + Math.sqrt(D)) / (2 * A)];
+  }
+
+  /* ----- vẽ bảng biến thiên ----- */
+  function chuSo(s) { return String(s).replace(/-/g, '−'); }
+  function veBBT(cot, cuc, dau, nhanh) {
+    // cot: nhãn hàng x; cuc: vị trí tiệm cận đứng; dau: [{x, s}]; nhanh: [[{x, v}], ...] (v: chữ)
+    var W = 340, X0 = 62, X1 = 322, n = cot.length - 1, px = function (i) { return X0 + (X1 - X0) * i / n; };
+    var navy = '#1B2A6B', doo = '#E0505B', xanh = '#159A8C';
+    var s = '<svg class="svg-bbt" viewBox="0 0 ' + W + ' 136" role="img" aria-label="Bảng biến thiên"><rect width="' + W + '" height="136" rx="8" fill="#fff"/><g fill="' + navy + '" stroke="none" font-size="15">' +
+      '<defs><marker id="mt' + (veBBT.id = (veBBT.id || 0) + 1) + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="' + xanh + '"/></marker></defs>' +
+      '<text x="22" y="22" font-style="italic">x</text><text x="20" y="53" font-style="italic">y′</text><text x="22" y="104" font-style="italic">y</text>' +
+      '<line x1="42" y1="4" x2="42" y2="132" stroke="' + navy + '" stroke-width="1.6"/><line x1="8" y1="32" x2="334" y2="32" stroke="' + navy + '" stroke-width="1.6"/><line x1="8" y1="64" x2="334" y2="64" stroke="' + navy + '" stroke-width="1.6"/>';
+    cot.forEach(function (c, i) { s += '<text x="' + Math.min(px(i), 318) + '" y="22" text-anchor="' + (i === n ? 'end' : i === 0 ? 'start' : 'middle') + '"' + (i === 0 ? ' dx="-8"' : i === n ? ' dx="12"' : '') + '>' + chuSo(c) + '</text>'; });
+    var xc = px(cuc);
+    s += '<line x1="' + (xc - 2) + '" y1="32" x2="' + (xc - 2) + '" y2="132" stroke="' + navy + '" stroke-width="1.4"/><line x1="' + (xc + 2) + '" y1="32" x2="' + (xc + 2) + '" y2="132" stroke="' + navy + '" stroke-width="1.4"/>';
+    dau.forEach(function (d) { s += '<text x="' + px(d.x) + '" y="54" text-anchor="middle" fill="' + doo + '" font-size="17">' + (d.s === '-' ? '−' : d.s) + '</text>'; });
+    var id = veBBT.id;
+    nhanh.forEach(function (ds) {
+      var dauNhanh = dau.filter(function (d) { return d.s !== '0' && d.x > Math.min.apply(null, ds.map(function (u) { return u.x; })) && d.x < Math.max.apply(null, ds.map(function (u) { return u.x; })); });
+      var muc = ds.map(function (u, i) { // trên/dưới theo chiều mũi tên (dấu y′)
+        var sau = dauNhanh.filter(function (d) { return d.x > u.x && (i + 1 >= ds.length || d.x < ds[i + 1].x); })[0];
+        var truoc = dauNhanh.filter(function (d) { return d.x < u.x && (i === 0 || d.x > ds[i - 1].x); })[0];
+        if (truoc) return truoc.s === '+' ? 't' : 'b';
+        return sau && sau.s === '+' ? 'b' : 't';
+      });
+      var toaDo = ds.map(function (u, i) {
+        var x = px(u.x), lech = u.x === cuc ? (u.ben < 0 ? -8 : 8) : 0, y = muc[i] === 't' ? 82 : 124;
+        return { x: x + lech, y: y, v: u.v, neo: lech < 0 ? 'end' : lech > 0 ? 'start' : (u.x === 0 ? 'start' : u.x === n ? 'end' : 'middle') };
+      });
+      toaDo.forEach(function (u) { s += '<text x="' + u.x + '" y="' + u.y + '" text-anchor="' + u.neo + '"' + (u.neo === 'start' && u.x < 80 ? ' dx="-4"' : '') + '>' + chuSo(u.v) + '</text>'; });
+      for (var i = 0; i + 1 < toaDo.length; i++) {
+        var a = toaDo[i], b = toaDo[i + 1], ax = a.x + (a.neo === 'end' ? -6 : a.neo === 'start' ? 22 : 14), bx = b.x - (b.neo === 'start' ? 6 : b.neo === 'end' ? 22 : 14);
+        var ay = a.y + (a.y < b.y ? 4 : -14), by = b.y + (a.y < b.y ? -16 : 2);
+        s += '<line x1="' + ax + '" y1="' + ay + '" x2="' + bx + '" y2="' + by + '" stroke="' + xanh + '" stroke-width="2" marker-end="url(#mt' + id + ')"/>';
+      }
+    });
+    return s + '</g></svg>';
+  }
+  function vc(x) { return x > 0 ? '+∞' : '−∞'; }
+  function bbtCuaPA(P, pa) { // pa: 0 đúng; 1 đổi dấu y′ (sai kiểu); 2 đổi chỗ giá trị cực trị / dấu nhánh phải; 3 đổi chỗ vô cực hai bên tiệm cận / dấu nhánh trái
+    var al = P.al, R = P.R, x0 = P.x0;
+    if (P.coCT) {
+      var x1 = x0 - P.t, x2 = x0 + P.t, s = al > 0 ? ['+', '-', '-', '+'] : ['-', '+', '+', '-'];
+      var v = [vc(-al), String(P.ct[0][1]), vc(-R), vc(R), String(P.ct[1][1]), vc(al)];
+      if (pa === 1) { s = s.map(function (d) { return d === '+' ? '-' : '+'; }); v = [vc(al), v[1], vc(R), vc(-R), v[4], vc(-al)]; }
+      if (pa === 2) { var tg = v[1]; v[1] = v[4]; v[4] = tg; }
+      if (pa === 3) { var tg2 = v[2]; v[2] = v[3]; v[3] = tg2; }
+      return veBBT(['-∞', String(x1), String(x0), String(x2), '+∞'], 2,
+        [{ x: 0.5, s: s[0] }, { x: 1, s: '0' }, { x: 1.5, s: s[1] }, { x: 2.5, s: s[2] }, { x: 3, s: '0' }, { x: 3.5, s: s[3] }],
+        [[{ x: 0, v: v[0] }, { x: 1, v: v[1] }, { x: 2, v: v[2], ben: -1 }], [{ x: 2, v: v[3], ben: 1 }, { x: 3, v: v[4] }, { x: 4, v: v[5] }]]);
+    }
+    var tr = al > 0 ? 1 : -1, ph = tr; // dấu y′ hai nhánh
+    if (pa === 1) { tr = -tr; ph = -ph; }
+    if (pa === 2) ph = -ph;
+    if (pa === 3) tr = -tr;
+    return veBBT(['-∞', String(x0), '+∞'], 1, [{ x: 0.5, s: tr > 0 ? '+' : '-' }, { x: 1.5, s: ph > 0 ? '+' : '-' }],
+      [[{ x: 0, v: vc(-tr) }, { x: 1, v: vc(tr), ben: -1 }], [{ x: 1, v: vc(-ph), ben: 1 }, { x: 2, v: vc(ph) }]]);
+  }
+
+  /* ----- vẽ đồ thị ----- */
+  function khungChung(ds) {
+    var xs = [0], ys = [0];
+    ds.forEach(function (g) {
+      xs.push(g.x0); ys.push(g.al * g.x0 + g.be);
+      cucTri(g).forEach(function (d) { xs.push(d[0]); ys.push(d[1]); });
+      giaoOx(g).forEach(function (x) { xs.push(x); });
+      ys.push(giaTri(g, 0));
+    });
+    var x1 = Math.min.apply(null, xs) - 2.2, x2 = Math.max.apply(null, xs) + 2.2, y1 = Math.min.apply(null, ys) - 2.5, y2 = Math.max.apply(null, ys) + 2.5;
+    return { x1: x1, x2: x2, y1: y1, y2: y2 };
+  }
+  function veDoThi(g, K, nho) {
+    var W = 300, H = 250, m = 8, sx = function (x) { return m + (x - K.x1) / (K.x2 - K.x1) * (W - 2 * m); }, sy = function (y) { return H - m - (y - K.y1) / (K.y2 - K.y1) * (H - 2 * m); };
+    var navy = '#1B2A6B', xanh = '#159A8C', doo = '#E0505B', id = 'dt' + (veDoThi.id = (veDoThi.id || 0) + 1);
+    var s = '<svg class="svg-dt" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Đồ thị"><rect width="' + W + '" height="' + H + '" rx="8" fill="#fff"/>' +
+      '<defs><clipPath id="' + id + '"><rect x="' + m + '" y="' + m + '" width="' + (W - 2 * m) + '" height="' + (H - 2 * m) + '"/></clipPath>' +
+      '<marker id="' + id + 'm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="' + navy + '"/></marker></defs><g font-size="13" fill="' + navy + '">';
+    var ox = sx(0), oy = sy(0);
+    s += '<line x1="' + m + '" y1="' + oy + '" x2="' + (W - m) + '" y2="' + oy + '" stroke="' + navy + '" stroke-width="1.5" marker-end="url(#' + id + 'm)"/>' +
+      '<line x1="' + ox + '" y1="' + (H - m) + '" x2="' + ox + '" y2="' + m + '" stroke="' + navy + '" stroke-width="1.5" marker-end="url(#' + id + 'm)"/>';
+    if (!nho) s += '<text x="' + (W - m - 4) + '" y="' + (oy + 16) + '" font-style="italic" text-anchor="end">x</text><text x="' + (ox + 8) + '" y="' + (m + 12) + '" font-style="italic">y</text><text x="' + (ox + 4) + '" y="' + (oy + 15) + '" font-style="italic">O</text>';
+    // tiệm cận
+    s += '<g clip-path="url(#' + id + ')" stroke="' + xanh + '" stroke-width="1.6" stroke-dasharray="6 4"><line x1="' + sx(g.x0) + '" y1="0" x2="' + sx(g.x0) + '" y2="' + H + '"/>' +
+      '<line x1="' + sx(K.x1) + '" y1="' + sy(g.al * K.x1 + g.be) + '" x2="' + sx(K.x2) + '" y2="' + sy(g.al * K.x2 + g.be) + '"/></g>';
+    // đường cong
+    var duong = '';
+    [[K.x1, g.x0 - 1e-3], [g.x0 + 1e-3, K.x2]].forEach(function (k) {
+      var d = '', N = 260;
+      for (var i = 0; i <= N; i++) {
+        var u = i / N, x = k[0] + (k[1] - k[0]) * (k[0] < g.x0 ? Math.pow(u, 0.5) : 1 - Math.pow(1 - u, 0.5));
+        if (k[0] < g.x0) x = k[0] + (k[1] - k[0]) * (1 - Math.pow(1 - u, 3)); else x = k[0] + (k[1] - k[0]) * Math.pow(u, 3);
+        var y = Math.max(K.y1 - 20, Math.min(K.y2 + 20, giaTri(g, x)));
+        d += (d ? 'L' : 'M') + sx(x).toFixed(1) + ',' + sy(y).toFixed(1);
+      }
+      duong += '<path d="' + d + '" fill="none" stroke="' + navy + '" stroke-width="2.6"/>';
+    });
+    s += '<g clip-path="url(#' + id + ')">' + duong + '</g>';
+    if (!nho) {
+      var ct = cucTri(g), tq = function (x) { return chuSo(soTex(x).replace(/\\dfrac\{(\d+)\}\{(\d+)\}/, '$1/$2')); };
+      ct.forEach(function (d) {
+        s += '<g stroke="' + navy + '" stroke-width="1" stroke-dasharray="3 3"><line x1="' + sx(d[0]) + '" y1="' + sy(d[1]) + '" x2="' + sx(d[0]) + '" y2="' + oy + '"/><line x1="' + sx(d[0]) + '" y1="' + sy(d[1]) + '" x2="' + ox + '" y2="' + sy(d[1]) + '"/></g>' +
+          '<text x="' + sx(d[0]) + '" y="' + (d[1] > 0 ? oy + 15 : oy - 6) + '" text-anchor="middle">' + tq(d[0]) + '</text>' +
+          '<text x="' + (ox + (d[0] > 0 ? -5 : 5)) + '" y="' + (sy(d[1]) + 4) + '" text-anchor="' + (d[0] > 0 ? 'end' : 'start') + '">' + tq(d[1]) + '</text>';
+      });
+      s += '<text x="' + (sx(g.x0) + (g.x0 < 0 ? -4 : 4)) + '" y="' + (oy - 6) + '" text-anchor="' + (g.x0 < 0 ? 'end' : 'start') + '">' + tq(g.x0) + '</text>';
+      var I = [g.x0, g.al * g.x0 + g.be];
+      s += '<circle cx="' + sx(I[0]) + '" cy="' + sy(I[1]) + '" r="4" fill="' + xanh + '"/><text x="' + (sx(I[0]) + (I[0] < 0 ? -7 : 7)) + '" y="' + (sy(I[1]) + 16) + '" font-style="italic" fill="' + xanh + '" text-anchor="' + (I[0] < 0 ? 'end' : 'start') + '">I</text>';
+      ct.forEach(function (d) { s += '<circle cx="' + sx(d[0]) + '" cy="' + sy(d[1]) + '" r="5" fill="' + doo + '"/>'; });
+      giaoOx(g).forEach(function (x) { s += '<circle cx="' + sx(x) + '" cy="' + oy + '" r="5" fill="' + doo + '"/>'; });
+      s += '<circle cx="' + ox + '" cy="' + sy(giaTri(g, 0)) + '" r="5" fill="' + doo + '"/>';
+    }
+    return s + '</g></svg>';
+  }
+
+  /* ----- tạo đề ----- */
+  function taoKieu(k) {
+    return function (seed) {
+      var q = BO[k][seed % BO[k].length], P = { seed: seed, kieu: k, coCT: k < 2 };
+      Object.keys(q).forEach(function (x) { P[x] = q[x]; });
+      P.al = P.a / P.p; P.R = P.r / P.p; P.alF = ps(P.a, P.p); P.beF = ps(P.yI * P.p - P.a * P.x0, P.p); P.be = gtPs(P.beF);
+      P.g = { al: P.al, be: P.be, x0: P.x0, R: P.R };
+      P.ct = cucTri(P.g).map(function (d) { return [Math.round(d[0]), Math.round(d[1])]; });
+      P.ox = giaoOx(P.g).sort(function (u, v) { return u - v; }).map(function (x) { return [Math.round(x * 2520) / 2520, 0]; });
+      P.oy = [[0, P.c / P.q]];
+      // đạo hàm: 1 đúng + 3 nhiễu
+      var N = [P.a * P.p, 2 * P.a * P.q, P.b * P.q - P.c * P.p], mau = '\\left(' + daThuc([P.p, P.q]) + '\\right)^2';
+      var hang = N[2] !== 0 ? -N[2] : P.b * P.q + P.c * P.p;
+      var pa = ['\\dfrac{' + daThuc(N) + '}{' + mau + '}', '\\dfrac{' + daThuc([N[0], N[1], hang]) + '}{' + mau + '}',
+        '\\dfrac{' + daThuc([N[0], N[0] * P.q / P.p, N[2]]) + '}{' + mau + '}', '\\dfrac{' + daThuc(N) + '}{' + daThuc([P.p, P.q]) + '}'];
+      if (N[0] * P.q / P.p === N[1] || (N[0] * P.q) % P.p) pa[2] = '\\dfrac{' + daThuc([N[0], P.a * P.q, N[2]]) + '}{' + mau + '}';
+      P.thuTuDH = MT.tron([0, 1, 2, 3], seed); P.dh = P.thuTuDH.map(function (i) { return pa[i]; });
+      // tiệm cận xiên: 1 đúng + 3 nhiễu (đổi dấu n, đổi chỗ m và n, đổi dấu m, ...)
+      var A0 = P.alF, B0 = P.beF, am = function (f) { return [-f[0], f[1]]; };
+      var ung = [[A0, am(B0)], [B0, A0], [am(A0), B0], [am(A0), am(B0)], [A0, ps(B0[0] + B0[1], B0[1])], [ps(2 * A0[0], A0[1]), B0], [A0, ps(B0[0] - B0[1], B0[1])]];
+      var tcx = [texTCX(A0, B0)];
+      ung.forEach(function (u) { if (tcx.length < 4 && u[0][0] !== 0) { var t = texTCX(ps(u[0][0], u[0][1]), ps(u[1][0], u[1][1])); if (tcx.indexOf(t) < 0) tcx.push(t); } });
+      P.thuTuTCX = MT.tron([0, 1, 2, 3], seed + 3); P.tcx = P.thuTuTCX.map(function (i) { return tcx[i]; });
+      // bảng biến thiên, đồ thị: 1 đúng + 3 nhiễu (4 kiểu đồ thị cùng tiệm cận đứng)
+      P.thuTuBBT = MT.tron([0, 1, 2, 3], seed + 7);
+      var g = P.g, yI = P.yI, dsG = [g, { al: g.al, be: g.be, x0: g.x0, R: -g.R }, { al: -g.al, be: yI + g.al * g.x0, x0: g.x0, R: -g.R }, { al: -g.al, be: g.be, x0: -g.x0, R: -g.R }];
+      P.dsG = dsG; P.thuTuDT = MT.tron([0, 1, 2, 3], seed + 13);
+      return P;
+    };
+  }
+  function deBai(P) { return 'Khảo sát sự biến thiên và vẽ đồ thị của hàm số $y=\\dfrac{' + daThuc([P.a, P.b, P.c]) + '}{' + daThuc([P.p, P.q]) + '}$.'; }
+  function dongKieu(P, st) {
+    var G = function (i, j) { return st && st.gt && st.gt[i] ? st.gt[i][j] : ''; }, D = [], x0 = P.x0, al = P.al, R = P.R;
+    var limTCD = function (s) { return '\\lim\\limits_{x\\to ' + x0 + '^' + s + '}y=' + (s === '+' ? vc(R) : vc(-R)).replace('∞', '\\infty').replace('−', '-'); };
+    var vcT = function (x) { return x > 0 ? '+\\infty' : '-\\infty'; };
+    D.push({ t: 'TXĐ: $D=\\mathbb{R}\\setminus\\{$[[0]]$\\}$.', o: [{ k: 'so', d: x0, hien: String(x0) }] });
+    D.push({ t: "$y'=$ [[0]]", o: [{ k: 'chon', chon: P.dh, d: P.thuTuDH.indexOf(0), hien: P.dh[P.thuTuDH.indexOf(0)] }] });
+    if (P.coCT) {
+      var i2 = D.length, r1 = x0 - P.t, r2 = x0 + P.t, cap = hai(G(i2, 0), r2, r1, function (g, v) { try { return MT.bang(MT.tinh(MT.docBieuThuc(g)), v); } catch (e) { return false; } });
+      D.push({ t: "$y'=0\\Leftrightarrow x=$ [[0]] hoặc $x=$ [[1]].", o: [{ k: 'so', d: cap[0], hien: String(r2), kiemTra: function (g) { var c = MT.chamO({ k: 'so', d: r1 }, g), d = MT.chamO({ k: 'so', d: r2 }, g); return c.dung ? c : d; } }, { k: 'so', d: cap[1], hien: String(cap[1]) }] });
+    } else {
+      D.push({ t: "$y'$ [[0]] $,\\ \\forall x\\ne " + x0 + '$ (tử vô nghiệm).', o: [{ k: 'chon', chon: ['>0', '<0'], d: al > 0 ? 0 : 1, hien: al > 0 ? '>0' : '<0' }] });
+    }
+    D.push({ t: 'Tiệm cận đứng là $x=$ [[0]].', o: [{ k: 'so', d: x0, hien: String(x0) }] });
+    var hsx = P.alF[1] === 1 && P.alF[0] === 1 ? 'x' : P.alF[0] < 0 ? '\\left(' + psTex(P.alF) + '\\right)\\cdot x' : psTex(P.alF) + '\\cdot x';
+    D.push({ t: 'Tiệm cận xiên là $y=$ [[0]]',
+      o: [{ k: 'chon', chon: P.tcx, d: P.thuTuTCX.indexOf(0), hien: P.tcx[P.thuTuTCX.indexOf(0)] }] });
+    D.push({ t: '$\\lim\\limits_{x\\to+\\infty}y=' + vcT(al) + ',\\ \\lim\\limits_{x\\to-\\infty}y=' + vcT(-al) + '$.' });
+    var bbt = P.thuTuBBT.map(function (i) { return bbtCuaPA(P, i); }), dBBT = P.thuTuBBT.indexOf(0);
+    D.push({ t: 'Bảng biến thiên: [[0]]', o: [{ k: 'chon', html: true, chon: bbt, d: dBBT, hien: bbt[dBBT] }] });
+    var tenBien = function (s) { return s > 0 ? 'Đồng biến' : 'Nghịch biến'; };
+    if (P.coCT) {
+      var x1 = x0 - P.t, x2 = x0 + P.t, i7 = D.length;
+      var K1 = [-Infinity, x1], K2 = [x2, Infinity], K3 = [x1, x0], K4 = [x0, x2];
+      var c1 = hai(G(i7, 0), K1, K2, function (g, v) { return bangKhoang(docKhoang(g), v); }), c2 = hai(G(i7, 2), K3, K4, function (g, v) { return bangKhoang(docKhoang(g), v); });
+      var kTex = function (k) { return '$\\left(' + soTex(k[0]) + ';' + soTex(k[1]) + '\\right)$'; }, chu = function (s) { return s; };
+      var cauDN = function (d1, k1, k2, d2, k3, k4) { return hai2(chu(d1 + ' trên ') + kTex(k1) + chu(' và ') + kTex(k2), chu(d2 + ' trên ') + kTex(k3) + chu(' và ') + kTex(k4)); };
+      var hai2 = function (u, v) { return u + ';<br/>' + v + '.'; };
+      var dn = [cauDN(tenBien(al), K1, K2, tenBien(-al).toLowerCase(), K3, K4), cauDN(tenBien(-al), K1, K2, tenBien(al).toLowerCase(), K3, K4),
+        hai2(chu(tenBien(al) + ' trên ') + kTex(K1) + chu(' và ') + kTex(K2), chu(tenBien(-al).toLowerCase() + ' trên ') + kTex([x1, x2])),
+        cauDN(tenBien(al), [-Infinity, x0], [x0, Infinity], tenBien(-al).toLowerCase(), K3, K4)];
+      var tt = MT.tron([0, 1, 2, 3], P.seed + 5), dnc = tt.map(function (i) { return dn[i]; });
+      D.push({ t: 'Tính đơn điệu: [[0]]', o: [{ k: 'chon', chu: true, chon: dnc, d: tt.indexOf(0), hien: dnc[tt.indexOf(0)] }] });
+      var la = al > 0 ? ['cực đại', 'CĐ', 'cực tiểu', 'CT'] : ['cực tiểu', 'CT', 'cực đại', 'CĐ'];
+      D.push({ t: 'Hàm số đạt ' + la[0] + ' tại $x=$ [[0]], $y_{\\text{' + la[1] + '}}=$ [[1]]; đạt ' + la[2] + ' tại $x=$ [[2]], $y_{\\text{' + la[3] + '}}=$ [[3]].',
+        o: [{ k: 'so', d: P.ct[0][0], hien: String(P.ct[0][0]) }, { k: 'so', d: P.ct[0][1], hien: String(P.ct[0][1]) }, { k: 'so', d: P.ct[1][0], hien: String(P.ct[1][0]) }, { k: 'so', d: P.ct[1][1], hien: String(P.ct[1][1]) }] });
+      D.push({ t: 'Tâm đối xứng: $I$[[0]].', o: [oDiem([[x0, P.yI]], 7)] });
+      D.push({ t: 'Điểm ' + la[0] + ' của đồ thị hàm số: [[0]].<br>Điểm ' + la[2] + ' của đồ thị hàm số: [[1]].', o: [oDiem([P.ct[0]], 7), oDiem([P.ct[1]], 7)] });
+    } else {
+      var J1 = [-Infinity, x0], J2 = [x0, Infinity], i7b = D.length, cJ = hai(G(i7b, 0), J1, J2, function (g, v) { return bangKhoang(docKhoang(g), v); });
+      var kTex2 = function (k) { return '$\\left(' + soTex(k[0]) + ';' + soTex(k[1]) + '\\right)$'; }, chu2 = function (s) { return s; };
+      var dn2 = [chu2(tenBien(al) + ' trên ') + kTex2(J1) + chu2(' và ') + kTex2(J2), chu2(tenBien(-al) + ' trên ') + kTex2(J1) + chu2(' và ') + kTex2(J2),
+        chu2(tenBien(al) + ' trên ') + '$\\mathbb{R}$', chu2(tenBien(al) + ' trên ') + '$\\mathbb{R}\\setminus\\{' + x0 + '\\}$'];
+      var tt2 = MT.tron([0, 1, 2, 3], P.seed + 5), dnc2 = tt2.map(function (i) { return dn2[i]; });
+      D.push({ t: 'Tính đơn điệu: [[0]]<br>Hàm số không có cực trị.', o: [{ k: 'chon', chu: true, chon: dnc2, d: tt2.indexOf(0), hien: dnc2[tt2.indexOf(0)] }] });
+      D.push({ t: 'Tâm đối xứng: $I$[[0]].', o: [oDiem([[x0, P.yI]], 7)] });
+    }
+    if (P.ox.length) D.push({ t: 'Giao điểm với $Ox$: [[0]] và [[1]].<br>Giao điểm với $Oy$: [[2]].', o: (function () {
+      var i9 = D.length, A = [P.ox[0]], B = [P.ox[1]], c = hai(G(i9, 0), A, B, function (g, v) { var ds = docDiem(g); return !!ds && ds !== 'khong' && cungDiem(ds, v); });
+      var o1 = oDiem(A, 7), kt1 = o1.kiemTra; o1.kiemTra = function (g) { var r = kt1(g); if (r.dung) return r; var ds = docDiem(g); return ds && ds !== 'khong' && cungDiem(ds, B) ? { dung: true } : r; };
+      return [o1, oDiem(c[1], 7), oDiem(P.oy, 7)];
+    })() });
+    else D.push({ t: 'Giao điểm với $Ox$: [[0]].<br>Giao điểm với $Oy$: [[1]].', o: [oDiem('khong', 8), oDiem(P.oy, 7)] });
+    var K = khungChung(P.dsG), dt = P.thuTuDT.map(function (i) { return veDoThi(P.dsG[i], K); }), dDT = P.thuTuDT.indexOf(0);
+    D.push({ t: 'Đồ thị hàm số: [[0]]', o: [{ k: 'chon', html: true, chon: dt, d: dDT, hien: dt[dDT] }] });
+    return D;
+  }
+
+  // Hình nhỏ 4 kiểu cho thẻ video (theo đúng 4 ví dụ của thầy)
+  var VD = [{ al: 0.5, be: 0.5, x0: -1, R: 2 }, { al: -2, be: 2, x0: 1, R: -2 }, { al: 2, be: 5, x0: -1, R: -2 }, { al: -0.5, be: 0.5, x0: 1, R: 2 }];
+  var THOI_LUONG = ['16 phút', '11 phút', '10 phút', '10 phút'];
+
+  DANG_TOAN.push({
+    lop: 12, chuong: 'Chương I. Ứng dụng đạo hàm để khảo sát và vẽ đồ thị của hàm số', bai: 'Bài 4. Khảo sát sự biến thiên và vẽ đồ thị của hàm số',
+    maDang: 'L12.C1.B4.D1', tenDang: 'Đồ thị hàm số bậc hai trên bậc nhất',
+    video: KIEU.map(function (ten, i) {
+      return { ten: ten, src: 'video/vi-du-' + (i + 1) + '.mp4', thoiLuong: THOI_LUONG[i], hinh: veDoThi(VD[i], khungChung([VD[i]]), true) };
+    }),
+    cau: KIEU.map(function (ten, k) {
+      return {
+        maCau: 'L12.C1.B4.D1.C' + (k + 1), ten: 'Câu ' + (k + 1) + '. ' + ten, muc: 'Thông hiểu', chiDapAn: false, cachCoDinh: 'day',
+        kiHieu: [['x', 'x'], ['x²', '^2'], ['a/b', '/'], ['( )', '()'], ['( ; )', '(;)'], ['∞', '∞'], ['−', '-'], ['?', '?']],
+        soBoSo: BO[k].length, tao: taoKieu(k), de: deBai, hinhDe: function () { return null; }, dong: dongKieu,
+        dapAn: function (P) { return { k: 'so', d: P.x0, hien: String(P.x0), donVi: '' }; }
+      };
+    })
+  });
+  if (typeof window !== 'undefined') window.DT_PHAN_THUC = { BO: BO, docDiem: docDiem, docKhoang: docKhoang, veBBT: veBBT, bbtCuaPA: bbtCuaPA, veDoThi: veDoThi };
 })();
 
 window.DANG_TOAN = DANG_TOAN;
@@ -2448,7 +2825,9 @@ function veTrangChu(duong) {
       muc.push({ bt: so ? so[0] : i + 1, mau: 4, ten: q.ten, chip: '<span class="chip-hang" style="margin:5px 0 0"><span class="chip ' + lopMuc(q.muc) + '">' + esc(q.muc) + '</span>' + (q.chiDapAn ? '<span class="chip">chỉ cần đáp án</span>' : '<span class="chip">cần trình bày</span>') + '</span>', nhan: nhanMuc(S.tienDo[q.maCau]), cau: q.maCau });
     });
   }
+  var dangVideo = duong.length === 4 ? DANG_TOAN.filter(function (d) { return d.maDang === duong[3]; })[0] : null;
   html += '<h2 class="tieu-de">' + esc(tieuDe) + '</h2>' + (phuDe ? '<p class="phu-de">' + esc(phuDe) + '</p>' : '<div style="height:8px"></div>') +
+    (dangVideo && dangVideo.video ? '<button class="nut-video" id="xem-hd"><span class="ic-video">▶</span><span><b>Xem hướng dẫn</b><small>' + dangVideo.video.length + ' video bài giảng của thầy, em chọn kiểu đồ thị để xem</small></span></button>' : '') +
     '<ul class="ds' + (duong.length === 0 ? ' luoi' : '') + '">' + muc.map(function (m, i) {
     return '<li data-i="' + i + '"' + (m.kpi ? ' class="kpi"' : m.ontap ? ' class="ontap"' : '') + '><span class="o-bieu-tuong m' + m.mau + '">' + esc(m.bt) + '</span><span class="ds-chu"><b>' + esc(m.ten) + '</b>' + (m.chip || '') +
       (m.mo ? '<small>' + esc(m.mo) + '</small>' : '') + (m.td != null ? '<span class="thanh-td"><i style="width:' + m.td + '%"></i></span>' : '') +
@@ -2457,6 +2836,7 @@ function veTrangChu(duong) {
   if (!muc.length) html += '<div class="the trong">Chưa có nội dung.</div>';
   app.innerHTML = html; ganDau(); window.scrollTo(0, 0);
   app.querySelectorAll('.duong-dan a').forEach(function (a) { a.onclick = function () { veTrangChu(duong.slice(0, Number(a.getAttribute('data-d')))); }; });
+  var nhd = document.getElementById('xem-hd'); if (nhd) nhd.onclick = function () { veVideo(dangVideo, duong, -1); };
   app.querySelectorAll('.ds li').forEach(function (li) {
     li.onclick = function () {
       var m = muc[Number(li.getAttribute('data-i'))];
@@ -2464,6 +2844,38 @@ function veTrangChu(duong) {
       if (m.ontap) veOnTap(m.ontap, duong); else if (m.cau) batDauCau(m.cau, duong); else veTrangChu(m.di);
     };
   });
+}
+/* ---------- video hướng dẫn của một dạng ---------- */
+function theVideo(v) {
+  return '<video class="video" controls playsinline preload="metadata" src="' + esc(v.src) + '"' + (v.anh ? ' poster="' + esc(v.anh) + '"' : '') + '></video>' +
+    '<p class="mo nho video-loi" style="display:none">Chưa mở được video này. Em kiểm tra mạng rồi thử lại.</p>';
+}
+function ganLoiVideo(goc) {
+  goc.querySelectorAll('video').forEach(function (vd) { vd.addEventListener('error', function () { var p = vd.nextElementSibling; if (p) p.style.display = 'block'; }); });
+}
+function veVideo(dang, duong, chon) {
+  thanhKiHieu(false); S.lam = null;
+  var ds = dang.cau.filter(function (q) { return !q.kpi; });
+  var h = dauTrang() + '<div class="duong-dan"><a id="vd-ve">‹ Danh sách câu</a></div><h2 class="tieu-de">Xem hướng dẫn</h2><p class="phu-de">' + esc(dang.tenDang) + '. Em chọn một kiểu đồ thị để xem video, xem xong bấm làm bài tập kiểu đó.</p>';
+  if (chon >= 0) {
+    var v = dang.video[chon];
+    h += '<div class="the" id="vd-xem"><div class="chip-hang"><span class="chip">Ví dụ ' + (chon + 1) + '</span>' + (v.thoiLuong ? '<span class="chip">' + esc(v.thoiLuong) + '</span>' : '') + '</div><h3 style="margin:6px 0 10px">' + esc(v.ten) + '</h3>' + theVideo(v) +
+      (ds[chon] ? '<div class="hang-nut"><button class="nut" id="vd-lam">Làm bài tập kiểu này ' + ic('tiep') + '</button></div>' : '') + '</div>';
+  }
+  h += '<div class="luoi-video">' + dang.video.map(function (v, i) {
+    return '<button class="the-video' + (i === chon ? ' dang-xem' : '') + '" data-i="' + i + '"><span class="anh-kieu">' + (v.hinh || '') + '</span><span class="chu-video"><small>Ví dụ ' + (i + 1) + (v.thoiLuong ? ' · ' + esc(v.thoiLuong) : '') + '</small><b>' + esc(v.ten) + '</b>' +
+      (ds[i] ? nhanMuc(S.tienDo[ds[i].maCau]) : '') + '</span><span class="nut-phat">' + (i === chon ? 'Đang xem' : '▶ Xem') + '</span></button>';
+  }).join('') + '</div>';
+  app.innerHTML = h; ganDau(); ganLoiVideo(app);
+  document.getElementById('vd-ve').onclick = function () { veTrangChu(duong); };
+  app.querySelectorAll('.the-video').forEach(function (b) { b.onclick = function () { veVideo(dang, duong, Number(b.getAttribute('data-i'))); }; });
+  var lam = document.getElementById('vd-lam'); if (lam) lam.onclick = function () { batDauCau(ds[chon].maCau, duong); };
+  if (chon >= 0) document.getElementById('vd-xem').scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
+}
+function xemVideoNho(v) { // xem video ngay trong câu đang làm (không mất bài đang làm)
+  var h = document.getElementById('hop-thoai');
+  hopThoai('<p><b>' + esc(v.ten) + '</b></p>' + theVideo(v), ['Đóng']).then(function () {});
+  var vd = h.querySelector('video'); if (vd) { ganLoiVideo(h); h.querySelector('.the').classList.add('the-rong'); }
 }
 /* ---------- làm một câu ---------- */
 function daMoKhoa(q) { return !q.moKhi || S.nd.vaiTro === 'thay' || !!(S.tienDo[q.moKhi] && S.tienDo[q.moKhi][0] >= 100); }
@@ -2493,15 +2905,16 @@ function capNhatDong(L) { // các dòng có thể đổi theo cách em đặt t�
 function coO(d) { return d.o && d.o.length > 0; }
 function dongCoOTiepTheo(i) { var L = S.lam.dong; for (var k = i + 1; k < L.length; k++) if (coO(L[k])) return k; return L.length; }
 
+function hienDA(o) { return o.html ? o.hien : o.chu ? tex(o.hien) : texMot(o.hien); } // o.chu: phương án là chữ có công thức trong $...$ // ô chọn hình (bảng biến thiên, đồ thị): đáp án là HTML
 function coXemTruoc(o, g, xt) { return !!xt && o.k !== 'chu' && !/^\s*-?\d+([.,]\d+)?\s*$/.test(String(g)); }
 function hienGiaTri(o, g) { // bài em điền, hiện gọn trong một ô
   if (g == null || String(g).trim() === '') return '<span class="mo nho">bỏ trống</span>';
-  if (o.k === 'chon') return o.chon[Number(g)] != null ? texMot(o.chon[Number(g)]) : esc(g);
+  if (o.k === 'chon') return o.chon[Number(g)] != null ? (o.html ? o.chon[Number(g)] : o.chu ? tex(o.chon[Number(g)]) : texMot(o.chon[Number(g)])) : esc(g);
   var xt = MT.xemTruoc(o, g); return xt ? texMot(xt) : esc(g);
 }
 function veO(i, j, cheDo) { // cheDo: lam | khoa | loigiai | cham
   var L = S.lam, o = L.dong[i].o[j], g = L.gt[i][j], cls = 'o';
-  if (cheDo === 'loigiai' || (L.goiY[i] && cheDo !== 'lam')) return '<span class="o-hien">' + texMot(o.hien) + '</span>';
+  if (cheDo === 'loigiai' || (L.goiY[i] && cheDo !== 'lam')) return '<span class="o-hien' + (o.html ? ' o-hinh' : '') + '">' + hienDA(o) + '</span>';
   var mo = '<span class="CLS" data-i="' + i + '" data-j="' + j + '">';
   var dangSua = cheDo === 'khoa' && L.sua && L.sua[0] === i && L.sua[1] === j;
   if (dangSua) { cheDo = 'lam'; cls += ' dang-sua'; }
@@ -2510,13 +2923,13 @@ function veO(i, j, cheDo) { // cheDo: lam | khoa | loigiai | cham
     var kq = cheDo === 'cham' ? MT.chamO(o, g) : null;
     if (kq) cls += kq.dung ? ' dung' : ' sai';
     var h = mo.replace('CLS', cls) + '<span class="o-chip">' + (kq && kq.dung ? ic('dung') : '') + '<span class="gt">' + hienGiaTri(o, g) + '</span></span>';
-    if (kq && !kq.dung) h += '<span class="dap-an-dung">Đáp án: ' + texMot(o.hien) + (kq.lyDo && !kq.trong ? '<span class="ly-do">' + esc(kq.lyDo) + '</span>' : '') + '</span>';
+    if (kq && !kq.dung) h += '<span class="dap-an-dung">Đáp án: ' + hienDA(o) + (kq.lyDo && !kq.trong ? '<span class="ly-do">' + esc(kq.lyDo) + '</span>' : '') + '</span>';
     return h + '</span>';
   }
-  var h2 = mo.replace('CLS', cls);
+  var h2 = mo.replace('CLS', cls + (o.html ? ' luoi-hinh' : ''));
   if (o.k === 'chon') {
     h2 += o.chon.map(function (c, k) {
-      return '<button class="chon-nut' + (String(g) === String(k) ? ' da' : '') + '" data-k="' + k + '">' + texMot(c) + '</button>';
+      return '<button class="chon-nut' + (o.html ? ' chon-hinh' : '') + (String(g) === String(k) ? ' da' : '') + '" data-k="' + k + '">' + (o.html ? '<b class="nhan-pa">' + 'ABCD'.charAt(k) + '</b>' + c : o.chu ? '<span class="pa-chu">' + tex(c) + '</span>' : texMot(c)) + '</button>';
     }).join('');
   } else {
     var xt = MT.xemTruoc(o, g);
@@ -2544,6 +2957,8 @@ function veLam() {
   capNhatDong();
   var L = S.lam, h = dauTrang();
   h += '<div class="duong-dan"><a id="ve-ds">‹ Danh sách câu</a></div>' + veDe();
+  var vdCau = L.dang.video ? L.dang.cau.filter(function (q) { return !q.kpi; }).indexOf(L.cau) : -1;
+  if (vdCau >= 0 && L.dang.video[vdCau]) h += '<button class="nut vien nho-video" id="b-video">▶ Xem video hướng dẫn kiểu này</button>';
   if (!L.cach) {
     h += '<h3 class="tieu-de" style="font-size:18px;margin:20px 0 10px">Em chọn cách làm</h3><div class="luoi-cach">' +
       '<button class="the-cach" id="c-da"><span class="ic-tron vang">' + ic('dich') + '</span><b>Trả lời ngay</b><span class="mo">Nhập luôn kết quả cuối cùng. Đúng ngay lần đầu được 99%, mỗi lần nhập sai trừ 10%. Chưa đúng thì em bấm Hướng dẫn từng bước để giải lại bài này.</span><span class="chip muc-vd">Tối đa 99%</span></button>' +
@@ -2577,6 +2992,7 @@ function veLam() {
   }
   app.innerHTML = h; ganDau();
   document.getElementById('ve-ds').onclick = function () { roiCau(); };
+  var bv = document.getElementById('b-video'); if (bv) bv.onclick = function () { xemVideoNho(L.dang.video[vdCau]); };
   if (L.xemTB) veLoiGiaiToanBo();
   if (!L.cach) {
     document.getElementById('c-day').onclick = function () { L.cach = 'day'; L.batDau = Date.now(); veLam(); };
@@ -2806,9 +3222,12 @@ function thanhKiHieu(hien, inp) {
   var t = document.getElementById('thanh-ki-hieu');
   if (!hien) { t.style.display = 'none'; oDangGo = null; return; }
   oDangGo = inp;
+  var nut = (S.lam && S.lam.cau && S.lam.cau.kiHieu) || [['√', 'can'], ['a/b', '/'], ['x²', '^2'], ['( )', '()'], ['vt( )', 'vt()'], ['góc( )', 'goc()'], [',', ','], ['· nhân', '.'], ['°', 'do'], ['?', '?']];
+  if (t.getAttribute('data-bo') !== JSON.stringify(nut)) { t.innerHTML = ''; t.setAttribute('data-bo', JSON.stringify(nut)); }
   if (!t.innerHTML) {
-    var nut = [['√', 'can'], ['a/b', '/'], ['x²', '^2'], ['( )', '()'], ['vt( )', 'vt()'], ['góc( )', 'goc()'], [',', ','], ['· nhân', '.'], ['°', 'do'], ['?', '?']];
     t.innerHTML = nut.map(function (n) { return '<button type="button" data-c="' + esc(n[1]) + '">' + esc(n[0]) + '</button>'; }).join('');
+    if (t.daGan) { t.style.display = 'flex'; datViTriThanh(); return; }
+    t.daGan = true;
     t.addEventListener('mousedown', function (e) { e.preventDefault(); });
     t.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b || !oDangGo) return;
@@ -3094,7 +3513,7 @@ function veThongKe(noi) {
     h += '<div class="bang-cuon"><table class="bang"><tr><th>Dòng</th><th>Nội dung</th><th>Sai</th><th>Mở gợi ý</th></tr>';
     mau.forEach(function (d, i) {
       if (!d.o || !d.o.length) return;
-      var noiDung = String(d.t).split(/\[\[(\d+)\]\]/).map(function (p, k) { return k % 2 ? '<span class="o-hien">' + texMot(d.o[Number(p)].hien) + '</span>' : tex(p); }).join('');
+      var noiDung = String(d.t).split(/\[\[(\d+)\]\]/).map(function (p, k) { return k % 2 ? '<span class="o-hien">' + hienDA(d.o[Number(p)]) + '</span>' : tex(p); }).join('');
       h += '<tr><td>' + (i + 1) + '</td><td>' + noiDung + '</td><td>' + Math.round(100 * tk[i].sai / luot.length) + '%</td><td>' + Math.round(100 * tk[i].goiY / luot.length) + '%</td></tr>';
     });
     h += '</table></div>';
