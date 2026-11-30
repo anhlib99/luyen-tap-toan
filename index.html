@@ -211,6 +211,10 @@ label{font-size:13.5px;font-weight:600;color:var(--mo);display:block;margin:12px
 .chon-nut{border:2px solid var(--vien2);background:var(--the);color:var(--chu);border-radius:12px;padding:6px 14px;margin:3px;min-height:40px;transition:border-color .12s,background .12s}
 .chon-nut:hover:not(:disabled){border-color:var(--chinh3)}
 .chon-nut.da{border-color:var(--chinh);background:var(--chinh2)}
+.o-chon-trong .o-slot{display:inline-flex;align-items:center;min-width:64px;min-height:36px;padding:2px 8px;border:2px dashed var(--vien2);border-radius:10px;vertical-align:middle}
+.o-chon-trong .o-slot.co{border-style:solid;border-color:var(--chinh);background:var(--chinh2)}
+.o-chon-trong .o-slot .pa-chu{white-space:normal}
+.chon-duoi{margin:2px 0 6px 6px}
 .o-hien{display:inline-block;padding:1px 8px;border-radius:8px;background:var(--the);border:1.5px dashed var(--vang)}
 .thong-bao{display:flex;gap:8px;align-items:flex-start;padding:11px 14px;border-radius:14px;margin:10px 0;font-size:14.5px}
 .thong-bao .icon{margin-top:1px}
@@ -1225,6 +1229,234 @@ var DANG_TOAN = window.DANG_TOAN || [];
       dapAn: function (p) { return { k: 'so', d: p.tron, hien: '' + p.tron, donVi: 'N' }; }
     }]
   });
+})();
+
+/* ---------- Lớp 10 - Chương IV - Bài 11 - Dạng: định vị nguồn âm (tam giác vuông) ----------
+   Đề và lời giải theo ảnh thầy gửi 30/11/2026: ô vuông đỏ = ô điền, gạch chân = chọn câu đúng,
+   phần gạch xóa thì bỏ. Dòng cuối "Vậy nguồn âm ở I(…;…)" là hai ô tọa độ (thầy đổi ý, không trắc nghiệm).
+   Mỗi lượt đổi số: O(0;0), A, C với tam giác OAC luôn vuông tại A, tọa độ nguyên nhỏ; I là trung điểm OC. */
+(function () {
+  function V(x) { return '\\overrightarrow{' + x + '}'; }
+  function gon(g) { return String(g == null ? '' : g).replace(/\s+/g, '').toUpperCase(); }
+  function diemTex(x, y) { return '(' + MT.so(x) + ';' + MT.so(y) + ')'; }
+
+  // Bộ số: A(p;q) với 0 ≤ p ≤ 4, 0 ≤ q ≤ 3; C = A + t.(−q;p)/ucln, tọa độ C trong [−3;6]
+  var BO_SO = [];
+  for (var p = 0; p <= 4; p++) for (var q = 0; q <= 3; q++) {
+    if (!p && !q) continue;
+    var g = MT.ucln(p, q), ux = -q / g, uy = p / g;
+    for (var t = -3; t <= 3; t++) {
+      if (!t) continue;
+      var cx = p + t * ux, cy = q + t * uy;
+      if (cx < -3 || cx > 6 || cy < -3 || cy > 6) continue;
+      BO_SO.push([p, q, cx, cy]);
+    }
+  }
+  // đưa đề của thầy (A(1;0), C(1;3)) lên đầu
+  BO_SO.sort(function (a, b) { return (a.join() === '1,0,1,3' ? -1 : 0) - (b.join() === '1,0,1,3' ? -1 : 0); });
+
+  function tao(seed) {
+    var b = BO_SO[seed % BO_SO.length];
+    var P = { seed: seed, A: [b[0], b[1]], C: [b[2], b[3]] };
+    P.AO = [-b[0], -b[1]]; P.AC = [b[2] - b[0], b[3] - b[1]];
+    P.I = [b[2] / 2, b[3] / 2];
+    return P;
+  }
+
+  // ô một cặp số "x;y" (có hay không có dấu ngoặc), số thập phân dùng dấu phẩy hay dấu chấm đều được
+  function docCap(g) {
+    var s = String(g == null ? '' : g).replace(/\s+/g, '').replace(/[−–—]/g, '-');
+    var m = /^\((.*)\)$/.exec(s); if (m) s = m[1];
+    var c = s.split(';'); if (c.length !== 2 || !c[0] || !c[1]) return null;
+    try { return c.map(function (x) { return MT.docBieuThuc(x, { dauChamThapPhan: true }); }); } catch (e) { return null; }
+  }
+  function oCap(v) {
+    return { k: 'cap', rong: 6, d: v, hien: MT.so(v[0]) + ';' + MT.so(v[1]), go: MT.so(v[0]) + ';' + MT.so(v[1]),
+      xemTruoc: function (g) { var c = docCap(g); return c ? MT.sangTex(c[0]) + ';' + MT.sangTex(c[1]) : null; },
+      kiemTra: function (g) {
+        var c = docCap(g); if (!c) return { dung: false, lyDo: 'Em ghi hai tọa độ cách nhau dấu chấm phẩy, ví dụ -1;0' };
+        try { return MT.bang(MT.tinh(c[0]), v[0]) && MT.bang(MT.tinh(c[1]), v[1]); } catch (e) { return { dung: false, lyDo: e.message }; }
+      } };
+  }
+  function oToaDo(x) { return { k: 'thapphan', rong: 4, d: x, hien: MT.so(x), go: MT.so(x) }; }
+
+  // ô đoạn thẳng từ I đến một trong ba điểm O, A, C (IO hay OI đều đúng); ba ô không trùng nhau
+  function doanTuI(g, ba) { var s = gon(g); if (!/^[A-Z]{2}$/.test(s) || s.indexOf('I') < 0) return null; var k = s.replace('I', ''); return (ba || 'OAC').indexOf(k) >= 0 && k.length === 1 ? k : null; }
+  function oDoanI3(dung, j, st, D) { var o = oDoanI(dung, j, st, D, 'ABC'); return o; }
+  function oDoanI(dung, j, st, D, ba) {
+    return { k: 'doan', d: ['I' + dung], hien: 'I' + dung, go: 'I' + dung,
+      xemTruoc: function (g) { var s = gon(g); return /^[A-Z]{2}$/.test(s) ? s : null; },
+      kiemTra: function (g) {
+        var k = doanTuI(g, ba); if (!k) return false;
+        var gt = st && st.gt && st.gt[D];
+        if (!gt) return k === dung;
+        for (var i = 0; i < j; i++) if (doanTuI(gt[i], ba) === k) return { dung: false, lyDo: 'Trùng với ô trước' };
+        return true;
+      } };
+  }
+
+  var PA_VUONG = ['AO\\perp AC', 'OA\\perp OC', 'CA\\perp CO', 'AO\\mathbin{/\\!/}AC'];
+  var PA_I = ['$I$ là trung điểm của cạnh huyền $OC$', '$I$ là trung điểm của cạnh $AC$', '$I$ là trọng tâm của tam giác $OAC$', '$I$ là trung điểm của cạnh $OA$'];
+  function chonTron(pa, seed, chu) {
+    var th = MT.tron([0, 1, 2, 3], seed), o = { k: 'chon', chon: th.map(function (i) { return pa[i]; }), d: th.indexOf(0), hien: pa[0] };
+    if (chu) o.chu = true; return o;
+  }
+
+  function chonTrong(o, sau, anDong) { o.oTrong = true; o.hienSau = sau; o.anDong = !!anDong; return o; } // ô trống, phương án hiện sau khi điền ô thứ "sau" của dòng
+  var D_BANG = 1; // vị trí dòng IO = IA = IC
+  function dong(P, st) {
+    return [
+      { t: 'Gọi $I(a;b)$ là vị trí phát tín hiệu.' },
+      { t: 'Ba thiết bị nhận tín hiệu cùng lúc nên [[0]] $=$ [[1]] $=$ [[2]]<br>do đó $I$ là tâm đường tròn ngoại tiếp tam giác $OAC$.',
+        o: [oDoanI('O', 0, st, D_BANG), oDoanI('A', 1, st, D_BANG), oDoanI('C', 2, st, D_BANG)] },
+      { t: 'Ta có $' + V('AO') + '=\\big($[[0]]$;$ [[1]]$\\big)$,<br>$' + V('AC') + '=\\big($[[2]]$;$ [[3]]$\\big)$ nên<br>$' + V('AO') + '\\cdot' + V('AC') + '=$ [[4]] $\\Rightarrow$ [[5]]',
+        o: [oToaDo(P.AO[0]), oToaDo(P.AO[1]), oToaDo(P.AC[0]), oToaDo(P.AC[1]), { k: 'so', d: 0, hien: '0' }, chonTrong(chonTron(PA_VUONG, P.seed), 4)] },
+      { t: 'Tam giác $OAC$ vuông tại [[0]]<br>nên [[1]].',
+        o: [{ k: 'chu', d: ['A'], hien: 'A', go: 'A', kiemTra: function (g) { return gon(g) === 'A'; } }, chonTrong(chonTron(PA_I, P.seed + 7, true), 0, true)] },
+      { t: 'Vậy nguồn âm ở $I\\big($[[0]]$;$ [[1]]$\\big)$.', o: [oToaDo(P.I[0]), oToaDo(P.I[1])] }
+    ];
+  }
+
+
+  /* ---------- Thử thách: ba trạm không tạo thành tam giác vuông (thầy gửi 30/11/2026, mẫu A(2;3), B(8;3), C(4;7) → I(5;4)).
+     Mở khi em điền đúng đáp án cuối của Câu 1 (trả lời ngay hay từng bước đều được). Giải bằng hệ IA = IB, IA = IC. ---------- */
+  var BO_TT = [];
+  (function () {
+    var VEC = {};
+    [5, 10, 13, 17, 25].forEach(function (r2) {
+      VEC[r2] = [];
+      for (var dx = -5; dx <= 5; dx++) for (var dy = -5; dy <= 5; dy++) if (dx * dx + dy * dy === r2) VEC[r2].push([dx, dy]);
+    });
+    for (var x0 = 3; x0 <= 7; x0++) for (var y0 = 3; y0 <= 6; y0++) [5, 10, 13, 17, 25].forEach(function (r2) {
+      var v = VEC[r2];
+      for (var i = 0; i < v.length; i++) for (var j = i + 1; j < v.length; j++) for (var k = j + 1; k < v.length; k++) {
+        var ds = [v[i], v[j], v[k]];
+        var doiXung = function (a, b) { return a[0] === -b[0] && a[1] === -b[1]; };
+        if (doiXung(ds[0], ds[1]) || doiXung(ds[0], ds[2]) || doiXung(ds[1], ds[2])) continue; // có cạnh là đường kính: tam giác vuông
+        var P = ds.map(function (d) { return [x0 + d[0], y0 + d[1]]; });
+        if (P.some(function (p) { return p[0] < 1 || p[0] > 10 || p[1] < 1 || p[1] > 9; })) continue;
+        var d2 = function (a, b) { return (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]); };
+        if (Math.min(d2(P[0], P[1]), d2(P[0], P[2]), d2(P[1], P[2])) < r2) continue; // bỏ tam giác quá dẹt
+        BO_TT.push({ I: [x0, y0], r2: r2, A: P[0], B: P[1], C: P[2] });
+      }
+    });
+    // đề của thầy lên đầu
+    var mau = BO_TT.filter(function (b) { return b.I.join() === '5,4' && b.r2 === 10 && [b.A, b.B, b.C].map(String).sort().join('|') === ['2,3', '8,3', '4,7'].sort().join('|'); })[0];
+    if (mau) { mau.A = [2, 3]; mau.B = [8, 3]; mau.C = [4, 7]; BO_TT.splice(BO_TT.indexOf(mau), 1); BO_TT.unshift(mau); }
+  })();
+  function taoTT(seed) {
+    var b = BO_TT[seed % BO_TT.length], P = { seed: seed, A: b.A, B: b.B, C: b.C, I: b.I, r2: b.r2, R: Math.sqrt(b.r2) };
+    function pt(M, N) { return [2 * (N[0] - M[0]), 2 * (N[1] - M[1]), N[0] * N[0] + N[1] * N[1] - M[0] * M[0] - M[1] * M[1]]; } // IM² = IN² ⇔ ax + by = c
+    P.pt1 = pt(P.A, P.B); P.pt2 = pt(P.A, P.C);
+    var rc = MT.rutCan(b.r2); P.hienR = rc[1] === 1 ? String(rc[0]) : (rc[0] === 1 ? '' : rc[0]) + '\\sqrt{' + rc[1] + '}';
+    return P;
+  }
+  function hinhTT(P) { // bản đồ ô vuông có ba trạm, chưa có I
+    var o = 26, x0 = 34, y0 = 290, W = 340, H = 310;
+    var X = function (x) { return x0 + x * o; }, Y = function (y) { return y0 - y * o; };
+    var s = '<svg class="hinh" viewBox="0 0 ' + W + ' ' + H + '" style="max-width:360px;display:block;margin:10px auto 0" font-family="KaTeX_Main,serif" font-size="14">';
+    for (var i = 0; i <= 11; i++) s += '<line x1="' + X(i) + '" y1="' + Y(0) + '" x2="' + X(i) + '" y2="' + Y(10.4) + '" stroke="#e2e6f0"/>';
+    for (var j = 0; j <= 10; j++) s += '<line x1="' + X(0) + '" y1="' + Y(j) + '" x2="' + X(11.4) + '" y2="' + Y(j) + '" stroke="#e2e6f0"/>';
+    s += '<line x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(11.6) + '" y2="' + Y(0) + '" stroke="#555" marker-end="url(#mt)"/><line x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(0) + '" y2="' + Y(10.6) + '" stroke="#555" marker-end="url(#mt)"/>';
+    s += '<defs><marker id="mt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#555"/></marker></defs>';
+    for (var t = 2; t <= 10; t += 2) { s += '<text x="' + X(t) + '" y="' + (Y(0) + 16) + '" text-anchor="middle" fill="#555">' + t + '</text>'; if (t <= 10) s += '<text x="' + (X(0) - 8) + '" y="' + (Y(t) + 5) + '" text-anchor="end" fill="#555">' + t + '</text>'; }
+    s += '<text x="' + (X(0) - 8) + '" y="' + (Y(0) + 16) + '" text-anchor="end" font-style="italic">O</text><text x="' + X(11.6) + '" y="' + (Y(0) + 18) + '" font-style="italic">x</text><text x="' + (X(0) + 8) + '" y="' + Y(10.4) + '" font-style="italic">y</text>';
+    [['A', P.A], ['B', P.B], ['C', P.C]].forEach(function (d) {
+      var cx = X(d[1][0]), cy = Y(d[1][1]);
+      s += '<circle cx="' + cx + '" cy="' + cy + '" r="12" fill="none" stroke="#38bdf8" stroke-dasharray="3 3"/><circle cx="' + cx + '" cy="' + cy + '" r="5.5" fill="#0ea5e9" stroke="#fff" stroke-width="2"/>';
+      s += '<text x="' + (cx + 13) + '" y="' + (cy - 10) + '" font-style="italic" font-weight="bold" font-size="16">' + d[0] + '</text>';
+    });
+    return s + '</svg>';
+  }
+  function oHeSo(P, D, e, j, st) { // hệ số của phương trình thứ e: ba ô a, b, c; nhận mọi bộ tỉ lệ với bộ đúng
+    var dung = e ? P.pt2 : P.pt1;
+    return { k: 'so', d: dung[j], hien: String(dung[j]), rong: 3,
+      kiemTra: function (g) {
+        var doc = function (x) { try { return MT.tinh(MT.docBieuThuc(String(x), { dauChamThapPhan: true })); } catch (er) { return NaN; } };
+        var v = doc(g); if (isNaN(v)) return false;
+        var gt = st && st.gt && st.gt[D], bo = [0, 1, 2].map(function (k) { return k === j ? v : (gt ? doc(gt[3 * e + k]) : NaN); });
+        if (bo.every(function (x) { return isFinite(x); })) {
+          var k0 = [0, 1, 2].filter(function (k) { return dung[k] !== 0; })[0], t = bo[k0] / dung[k0];
+          if (t && bo.every(function (x, k) { return MT.bang(x, t * dung[k]); })) return true;
+        }
+        return MT.bang(v, dung[j]);
+      } };
+  }
+  function tru(a) { return a < 0 ? '+' + (-a) : '-' + a; }
+  var D_TT1 = 0, D_HE = 2;
+  function dongTT(P, st) {
+    var bp = function (M) { return '(x' + tru(M[0]) + ')^2+(y' + tru(M[1]) + ')^2'; };
+    var gx = function (M, i) { return '(x-$ [[' + i + ']]$)^2+(y-$ [[' + (i + 1) + ']]$)^2'; };
+    var oNguyen = function (x) { return { k: 'so', d: x, hien: String(x) }; };
+    var oKC = { k: 'bieuthuc', d: P.R, hien: P.hienR, go: P.hienR.replace(/\\sqrt\{(\d+)\}/, 'can($1)') };
+    return [
+      { t: 'Âm thanh lan truyền đều theo mọi hướng, ba trạm nhận tín hiệu cùng một thời điểm nên $I(x;y)$ cách đều ba trạm:<br>[[0]] $=$ [[1]] $=$ [[2]]<br>$\\Rightarrow I$ là tâm đường tròn ngoại tiếp tam giác $ABC$.',
+        o: [oDoanI3('A', 0, st, D_TT1), oDoanI3('B', 1, st, D_TT1), oDoanI3('C', 2, st, D_TT1)] },
+      { t: 'Ta có $IA^2=' + gx(P.A, 0) + '$<br>$IB^2=' + gx(P.B, 2) + '$<br>$IC^2=' + gx(P.C, 4) + '$',
+        o: [P.A[0], P.A[1], P.B[0], P.B[1], P.C[0], P.C[1]].map(oNguyen) },
+      { t: '$IA=IB$, $IA=IC$ (bình phương hai vế):<br>$\\small ' + bp(P.A) + '=' + bp(P.B) + '$<br>$\\small ' + bp(P.A) + '=' + bp(P.C) + '$<br>' +
+          '$\\Leftrightarrow$ [[0]]$x+$ [[1]]$y=$ [[2]]<br>$\\phantom{\\Leftrightarrow}$ [[3]]$x+$ [[4]]$y=$ [[5]]<br><span class="nho chu-thich">Khai triển, rút gọn rồi chuyển $x$, $y$ sang vế trái, số sang vế phải.</span>',
+        o: [0, 1, 2, 3, 4, 5].map(function (n) { return oHeSo(P, D_HE, n < 3 ? 0 : 1, n % 3, st); }) },
+      { t: '$\\Leftrightarrow x=$ [[0]], $y=$ [[1]]', o: [oNguyen(P.I[0]), oNguyen(P.I[1])] },
+      { t: 'Khoảng cách: $IA=\\sqrt{(' + P.I[0] + tru(P.A[0]) + ')^2+(' + P.I[1] + tru(P.A[1]) + ')^2}=$ [[0]] (km)', o: [oKC] },
+      { t: 'Vậy $I\\big($[[0]]$;$ [[1]]$\\big)$, khoảng cách từ $I$ đến mỗi trạm là [[2]] km.', o: [oNguyen(P.I[0]), oNguyen(P.I[1]), oKC] }
+    ];
+  }
+  var CAU_TT = {
+    maCau: 'L10.C4.B11.D1.TT1',
+    ten: 'Thử thách: tam giác không vuông',
+    muc: 'Vận dụng',
+    kpi: true,                       // không nằm trong danh sách câu, mở bằng nút ở trang kết quả
+    moKhi: 'L10.C4.B11.D1.C1',
+    moKhiDung: true,                 // mở khi em điền đúng đáp án cuối (không cần 100%)
+    nutKPI: { ten: '★ Thử thách ★', mo: 'Em tìm đúng nguồn âm rồi! Thử với ba trạm không tạo thành tam giác vuông nhé', khoa: 'Điền đúng tọa độ nguồn âm để mở bài <b>Thử thách</b> (ba trạm không tạo thành tam giác vuông).', xong: '★ Em đã vượt thử thách! Xuất sắc! ★' },
+    chiDapAn: false,
+    soBoSo: BO_TT.length,
+    tao: taoTT,
+    de: function (P) {
+      var d = function (M) { return '(' + M[0] + ';' + M[1] + ')'; };
+      return '<b>Thử thách.</b> Trên bản đồ (đơn vị trên mỗi trục là ki-lô-mét), ba trạm thu âm đặt tại $A' + d(P.A) + '$, $B' + d(P.B) + '$, $C' + d(P.C) + '$. ' +
+        'Một tiếng nổ phát ra tại vị trí $I(x;y)$ và được ba trạm ghi nhận cùng một thời điểm. Tìm tọa độ điểm $I$ và khoảng cách từ $I$ đến mỗi trạm.<br>' +
+        '<span class="mo nho">Lần này ba trạm không tạo thành tam giác vuông, em thử tìm cách giải khác nhé.</span>';
+    },
+    hinhDe: hinhTT,
+    dong: dongTT,
+    dapAn: function (P) {
+      return { k: 'nhieuO', t: '$I\\big($[[0]]$;$ [[1]]$\\big)$, khoảng cách $IA=IB=IC=$ [[2]] km',
+        o: [{ k: 'so', d: P.I[0], hien: String(P.I[0]) }, { k: 'so', d: P.I[1], hien: String(P.I[1]) }, { k: 'bieuthuc', d: P.R, hien: P.hienR }],
+        hien: 'I(' + P.I[0] + ';' + P.I[1] + '),\\ ' + P.hienR, donVi: '' };
+    }
+  };
+  window.BO_SO_NGUON_AM_TT = BO_TT;
+
+  DANG_TOAN.push({
+    lop: 10,
+    chuong: 'Chương IV. Vectơ',
+    bai: 'Bài 11. Tích vô hướng của hai vectơ',
+    maDang: 'L10.C4.B11.D1',
+    tenDang: 'Định vị nguồn âm',
+    cau: [{
+      maCau: 'L10.C4.B11.D1.C1',
+      ten: 'Câu 1. Trường hợp tam giác vuông',
+      muc: 'Vận dụng',
+      chiDapAn: false,
+      soBoSo: BO_SO.length,
+      tao: tao,
+      de: function (P) {
+        return 'Một tín hiệu âm thanh phát đi từ một vị trí $I(a;b)$ trong mặt phẳng tọa độ $Oxy$. ' +
+          'Ba thiết bị ghi tín hiệu tại $O(0;0)$, $A' + diemTex(P.A[0], P.A[1]) + '$, $C' + diemTex(P.C[0], P.C[1]) + '$ nhận được cùng một thời điểm. ' +
+          '<b>Hỏi: Vị trí phát tín hiệu $I(a;b)$ ở đâu?</b>';
+      },
+      hinhDe: function () { return null; },
+      dong: dong,
+      // Trả lời ngay: học sinh điền hai tọa độ của I
+      dapAn: function (P) {
+        return { k: 'nhieuO', t: 'Nguồn âm ở $I\\big($[[0]]$;$ [[1]]$\\big)$', o: [oToaDo(P.I[0]), oToaDo(P.I[1])],
+          hien: 'I' + diemTex(P.I[0], P.I[1]), donVi: '' };
+      }
+    }, CAU_TT]
+  });
+  window.BO_SO_NGUON_AM = BO_SO;
 })();
 
 /* ---------- Lớp 12 - Chương I - Bài 4 - Dạng: đồ thị hàm số bậc hai trên bậc nhất ----------
@@ -3371,6 +3603,10 @@ function veO(i, j, cheDo) { // cheDo: lam | khoa | loigiai | cham
     return h + '</span>';
   }
   var h2 = mo.replace('CLS', cls + (o.html ? ' luoi-hinh' : ''));
+  if (o.k === 'chon' && o.oTrong && !dangSua) { // ô trống trên dòng, phương án hiện bên dưới; chọn phương án nào thì ô tự điền phương án đó
+    var co = g !== '' && g != null && o.chon[Number(g)] != null;
+    return mo.replace('CLS', 'o o-chon-trong').replace('data-i=', 'data-slot="1" data-i=') + '<span class="o-slot' + (co ? ' co' : '') + '">' + (co ? (o.chu ? tex(o.chon[Number(g)]) : texMot(o.chon[Number(g)])) : '') + '</span></span>';
+  }
   if (o.k === 'chon') {
     h2 += o.chon.map(function (c, k) {
       return '<button class="chon-nut' + (o.html ? ' chon-hinh' : '') + (String(g) === String(k) ? ' da' : '') + '" data-k="' + k + '">' + (o.html ? '<b class="nhan-pa">' + 'ABCD'.charAt(k) + '</b>' + c : o.chu ? '<span class="pa-chu">' + tex(c) + '</span>' : texMot(c)) + '</button>';
@@ -3387,8 +3623,22 @@ function veDong(i, cheDo) {
   var cls = 'dong' + (d.thut ? ' thut1' : '') + (cheDo === 'lam' ? ' hien-tai' : '') + (L.goiY[i] ? ' goi-y' : '');
   var noi = String(d.t).split(/\[\[(\d+)\]\]/).map(function (p, k) { return k % 2 ? veO(i, Number(p), cheDo) : tex(p); }).join('');
   if (d.vuaHang || /<br>/.test(noi)) // một bước gồm nhiều dòng: mỗi dòng một khối
-    noi = noi.split('<br>').map(function (x) { return '<div class="pt-hang' + (d.vuaHang && cheDo !== 'lam' ? ' vua' : '') + '">' + x + '</div>'; }).join('');
+    noi = noi.split('<br>').map(function (x) {
+      var an = '', m = cheDo === 'lam' && /class="o o-chon-trong" data-slot="1" data-i="\d+" data-j="(\d+)"/.exec(x), oc = m && d.o[Number(m[1])];
+      if (oc && oc.anDong) { // dòng có ô chọn này chỉ hiện sau khi em điền ô hienSau (thầy dặn 01/12/2026)
+        an = ' data-cho-hang="' + i + '-' + m[1] + '"' + (String(L.gt[i][oc.hienSau] || '').trim() === '' ? ' style="display:none"' : '');
+      }
+      return '<div class="pt-hang' + (d.vuaHang && cheDo !== 'lam' ? ' vua' : '') + '"' + an + '>' + x + '</div>';
+    }).join('');
   var h = '<div class="' + cls + '" id="dong-' + i + '">' + noi + (L.goiY[i] ? ' <span class="nhan dmot">đã mở gợi ý</span>' : '') + '</div>';
+  if (cheDo === 'lam') (d.o || []).forEach(function (o, j) { // phương án của ô chọn kiểu "ô trống": hiện sau khi em điền ô hienSau
+    if (o.k !== 'chon' || !o.oTrong) return;
+    var an = o.hienSau != null && String(L.gt[i][o.hienSau] || '').trim() === '';
+    h += '<div class="chon-duoi" data-cho="' + i + '-' + j + '"' + (an ? ' style="display:none"' : '') + '><p class="nho mo" style="margin:4px 0 2px">Chọn đáp án thích hợp:</p>' +
+      '<span class="o" data-i="' + i + '" data-j="' + j + '">' + o.chon.map(function (c, k) {
+        return '<button class="chon-nut' + (String(L.gt[i][j]) === String(k) ? ' da' : '') + '" data-k="' + k + '">' + (o.chu ? '<span class="pa-chu">' + tex(c) + '</span>' : texMot(c)) + '</button>';
+      }).join('') + '</span></div>';
+  });
   if (d.hinh) h += d.hinh(L.p, cheDo);
   return h;
 }
@@ -3410,7 +3660,10 @@ function veLam() {
   } else if (L.cach === 'dapan') {
     var da = L.cau.dapAn(L.p);
     h += '<div class="the"><div class="dau-bai-giai"><b>' + (L.cau.chiDapAn ? 'Đáp án' : 'Trả lời ngay') + '</b>' + (da.donVi ? '<span class="chip">Đơn vị: ' + esc(da.donVi) + '</span>' : '') + '</div>' +
-      '<span class="o" id="o-da"><input type="text" id="da-in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Nhập đáp án" value="' + esc(L.daGt) + '"><span class="xem" id="da-xem"></span></span>' +
+      (da.o ? '<div class="dong da-nhieu">' + String(da.t).split(/\[\[(\d+)\]\]/).map(function (x, k) { // đáp án nhiều ô, ví dụ I(…;…)
+        return k % 2 ? '<span class="o"><input type="text" class="da-in" data-j="' + x + '" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc((L.daO || [])[Number(x)] || '') + '" style="width:' + doRong((L.daO || [])[Number(x)], 5) + '"><span class="xem"></span></span>' : tex(x);
+      }).join('') + '</div>' :
+      '<span class="o" id="o-da"><input type="text" id="da-in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Nhập đáp án" value="' + esc(L.daGt) + '"><span class="xem" id="da-xem"></span></span>') +
       (L.cau.chiDapAn ? '' : '<p class="mo nho" style="margin:6px 0 0">Em nhập kết quả cuối cùng của bài rồi bấm Kiểm tra.</p>') +
       '<div id="da-tb"></div><div class="hang-nut"><button class="nut" id="da-kt">' + ic('dung') + 'Kiểm tra</button>' +
       (L.cau.chiDapAn ? (L.dong.length ? '<button class="nut vien" id="da-lg">' + ic('tailieu') + 'Xem lời giải</button>' : '') : '<button class="nut phu" id="da-chuyen"' + (L.soLanSaiDA ? '' : ' style="display:none"') + '>' + ic('buoc') + 'Hướng dẫn từng bước</button>') +
@@ -3487,6 +3740,7 @@ function ganO(scope) {
     if (inp && !inp.disabled) {
       inp.addEventListener('input', function () {
         S.lam.gt[i][j] = inp.value; inp.style.width = doRong(inp.value, o.rong);
+        S.lam.dong[i].o.forEach(function (oc, jc) { if (oc.oTrong && oc.hienSau === j) { var cd = scope.querySelector('[data-cho="' + i + '-' + jc + '"]'); if (cd) cd.style.display = inp.value.trim() ? '' : 'none'; var ch = scope.querySelector('[data-cho-hang="' + i + '-' + jc + '"]'); if (ch) ch.style.display = inp.value.trim() ? '' : 'none'; } });
         var xt = MT.xemTruoc(o, inp.value); sp.querySelector('.xem').innerHTML = coXemTruoc(o, inp.value, xt) ? texMot(xt) : '';
       });
       inp.addEventListener('focus', function () { thanhKiHieu(true, inp); });
@@ -3496,6 +3750,8 @@ function ganO(scope) {
       b.onclick = function () {
         S.lam.gt[i][j] = b.getAttribute('data-k');
         sp.querySelectorAll('.chon-nut').forEach(function (x) { x.classList.toggle('da', x === b); });
+        var slot = scope.querySelector('.o-chon-trong[data-i="' + i + '"][data-j="' + j + '"] .o-slot');
+        if (slot) { slot.innerHTML = b.innerHTML; slot.classList.add('co'); }
       };
     });
   });
@@ -3541,10 +3797,27 @@ function veLoiGiaiToanBo() {
 
 function ganDapAn() {
   var L = S.lam, da = L.cau.dapAn(L.p), inp = document.getElementById('da-in');
-  inp.addEventListener('input', function () { L.daGt = inp.value; var xt = MT.xemTruoc(da, inp.value); document.getElementById('da-xem').innerHTML = xt ? texMot(xt) : ''; });
-  inp.addEventListener('focus', function () { thanhKiHieu(true, inp); });
+  if (da.o) { // nhiều ô: L.daO giữ từng ô, L.daGt ghi gọn "(x;y)" để lưu và cho thầy xem lại
+    L.daO = L.daO || da.o.map(function () { return ''; });
+    app.querySelectorAll('.da-in').forEach(function (el) {
+      var j = Number(el.getAttribute('data-j')), xem = el.nextElementSibling;
+      el.addEventListener('input', function () {
+        L.daO[j] = el.value; el.style.width = doRong(el.value, 5);
+        L.daGt = L.daO.some(function (x) { return String(x).trim() !== ''; }) ? '(' + L.daO.join(';') + ')' : '';
+        var xt = MT.xemTruoc(da.o[j], el.value); xem.innerHTML = coXemTruoc(da.o[j], el.value, xt) ? texMot(xt) : '';
+      });
+      el.addEventListener('focus', function () { thanhKiHieu(true, el); });
+    });
+  } else {
+    inp.addEventListener('input', function () { L.daGt = inp.value; var xt = MT.xemTruoc(da, inp.value); document.getElementById('da-xem').innerHTML = xt ? texMot(xt) : ''; });
+    inp.addEventListener('focus', function () { thanhKiHieu(true, inp); });
+  }
   document.getElementById('da-kt').onclick = function () {
-    var kq = MT.chamO(da, L.daGt), tb = document.getElementById('da-tb');
+    var kq = da.o ? (function () {
+      var r = da.o.map(function (o, j) { return MT.chamO(o, L.daO[j]); });
+      if (r.some(function (x) { return x.trong; })) return { trong: true };
+      return { dung: r.every(function (x) { return x.dung; }) };
+    })() : MT.chamO(da, L.daGt), tb = document.getElementById('da-tb');
     if (kq.trong) { tb.innerHTML = '<div class="thong-bao vang">Em chưa điền đáp án.</div>'; return; }
     if (kq.dung) { hoanThanh(); return; }
     L.soLanSaiDA++;
@@ -3575,14 +3848,16 @@ function chamBai() {
     if (saiDong) dongSai.push(i);
   });
   var kq = { cach: 'day', tongO: tongO, oDungTuLam: dungTuLam, soGoiY: soGoiY, xemToanBo: L.xemTB, chuaXong: chuaXong };
-  return { muc: MT.tinhMuc(kq), soSai: soSai, soTrong: soTrong, soGoiY: soGoiY, dongSai: dongSai, chuaXong: chuaXong, tongO: tongO, dungTuLam: dungTuLam };
+  var cuoi = -1; L.dong.forEach(function (d, i) { if (coO(d)) cuoi = i; }); // dòng kết luận: em tự điền đúng hết (không mở gợi ý) = đúng đáp án cuối
+  var dungDapAn = cuoi >= 0 && !L.goiY[cuoi] && !L.xemTB && L.dong[cuoi].o.every(function (o, j) { return MT.chamO(o, L.gt[cuoi][j]).dung; });
+  return { muc: MT.tinhMuc(kq), soSai: soSai, soTrong: soTrong, soGoiY: soGoiY, dongSai: dongSai, chuaXong: chuaXong, tongO: tongO, dungTuLam: dungTuLam, dungDapAn: dungDapAn };
 }
 function hoanThanh() {
   var L = S.lam, r;
   thanhKiHieu(false);
   if (L.cach === 'dapan') {
     var muc = MT.tinhMuc({ cach: 'dapan', dapAnDung: true, soLanSai: L.soLanSaiDA, chiDapAn: L.cau.chiDapAn, xemToanBo: L.xemTB });
-    r = { muc: muc, soSai: L.soLanSaiDA, soTrong: 0, soGoiY: 0, dongSai: [], chuaXong: false };
+    r = { muc: muc, soSai: L.soLanSaiDA, soTrong: 0, soGoiY: 0, dongSai: [], chuaXong: false, dungDapAn: true };
   } else r = chamBai();
   L.xong = true; L.ketQua = r;
   var chiTiet = { v: 1, c: L.cach, tb: L.xemTB ? 1 : 0, dc: L.daChuyen ? 1 : 0, sl: L.soLanSaiDA, da: L.daGt, d: {} };
@@ -3616,7 +3891,7 @@ function vongDiem(m) {
 function veBaoCao() {
   capNhatDong();
   var L = S.lam, r = L.ketQua, h = dauTrang();
-  var kpi = cauKPI(L.maCau);
+  var kpi = cauKPI(L.maCau), nk0 = (kpi && kpi.nutKPI) || {}, moKPI = kpi && (kpi.moKhiDung ? r.dungDapAn : r.muc >= 100), nkHien = (L.cau.nutKPI || {});
   var khen = r.muc >= 100 ? 'Xuất sắc!' : r.muc >= 80 ? 'Làm tốt lắm!' : r.muc >= 50 ? 'Khá rồi, cố thêm chút nữa!' : 'Mình làm lại nhé!';
   var o = [[L.cach === 'dapan' ? 'Trả lời ngay' : 'Từng bước', 'Cách làm' + (L.daChuyen ? ' (sau khi trả lời ngay chưa đúng)' : '')]];
   if (L.cach === 'day') { o.push([r.dungTuLam + '/' + r.tongO, 'Ô tự làm đúng']); o.push([String(r.soGoiY), 'Dòng mở gợi ý']); }
@@ -3626,11 +3901,11 @@ function veBaoCao() {
   h += '<div class="the"><div class="the-diem">' + vongDiem(r.muc) + '<div style="flex:1;min-width:170px"><p class="loi-khen">' + khen + '</p><div class="mo">Mức hoàn thành câu này</div>' +
     (r.chuaXong ? '<span class="nhan dmot" style="display:inline-block;margin-top:8px">chưa xong</span>' : '') + '<p id="trang-thai-luu" class="nho" style="margin:8px 0 0"></p></div></div>' +
     '<div class="o-so">' + o.map(function (x) { return '<div><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>' +
-    (kpi && r.muc >= 100 ? '<button class="nut-kpi" id="bc-kpi"><span class="sao s1">★</span><span class="sao s2">✦</span><span class="sao s3">★</span><span class="sao s4">✦</span><span class="sao s5">★</span>' +
-      '<span class="kpi-chu"><b>★ Vượt KPI ★</b><small>Em đạt 100%! Thử sức với bài thực tế nâng cao nhé</small></span></button>' :
-      (kpi ? '<p class="mo nho" style="margin:12px 0 0">★ Đạt 100% câu này để mở bài thử thách <b>Vượt KPI</b>.</p>' : '')) +
+    (moKPI ? '<button class="nut-kpi" id="bc-kpi"><span class="sao s1">★</span><span class="sao s2">✦</span><span class="sao s3">★</span><span class="sao s4">✦</span><span class="sao s5">★</span>' +
+      '<span class="kpi-chu"><b>' + (nk0.ten || '★ Vượt KPI ★') + '</b><small>' + (nk0.mo || 'Em đạt 100%! Thử sức với bài thực tế nâng cao nhé') + '</small></span></button>' :
+      (kpi ? '<p class="mo nho" style="margin:12px 0 0">★ ' + (nk0.khoa || 'Đạt 100% câu này để mở bài thử thách <b>Vượt KPI</b>.') + '</p>' : '')) +
     '<div class="hang-nut"><button class="nut" id="bc-lai">' + ic('lamlai') + 'Làm lại (đề mới)</button><button class="nut phu" id="bc-tiep">Câu tiếp theo ' + ic('tiep') + '</button></div>' +
-    (L.cau.kpi && r.muc >= 100 ? '<div class="thong-bao kpi-xong">★ Em đã vượt KPI! Xuất sắc! ★</div>' : '') + '</div>';
+    (L.cau.kpi && (L.cau.moKhiDung ? r.dungDapAn : r.muc >= 100) ? '<div class="thong-bao kpi-xong">' + (nkHien.xong || '★ Em đã vượt KPI! Xuất sắc! ★') + '</div>' : '') + '</div>';
   if (L.cach === 'day') {
     if (r.dongSai.length) h += '<div class="thong-bao sai">' + ic('canhbao') + '<span>Em sai hoặc bỏ trống ở dòng ' + r.dongSai.map(function (i) { return i + 1; }).join(', ') + '. Ô màu đỏ là ô sai, bên dưới có đáp án đúng.</span></div>';
     else if (!r.soGoiY) h += '<div class="thong-bao dung">' + ic('dung') + '<span>Em điền đúng tất cả các ô.</span></div>';
