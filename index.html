@@ -1398,26 +1398,27 @@ var DANG_TOAN = window.DANG_TOAN || [];
           '$\\Leftrightarrow$ [[0]]$x+$ [[1]]$y=$ [[2]]<br>$\\phantom{\\Leftrightarrow}$ [[3]]$x+$ [[4]]$y=$ [[5]]<br><span class="nho chu-thich">Khai triển, rút gọn rồi chuyển $x$, $y$ sang vế trái, số sang vế phải.</span>',
         o: [0, 1, 2, 3, 4, 5].map(function (n) { return oHeSo(P, D_HE, n < 3 ? 0 : 1, n % 3, st); }) },
       { t: '$\\Leftrightarrow x=$ [[0]], $y=$ [[1]]', o: [oNguyen(P.I[0]), oNguyen(P.I[1])] },
-      { t: 'Khoảng cách: $IA=\\sqrt{(' + P.I[0] + tru(P.A[0]) + ')^2+(' + P.I[1] + tru(P.A[1]) + ')^2}=$ [[0]] (km)', o: [oKC] },
+      { t: 'Khoảng cách từ $I$ đến mỗi trạm: $IA=$ [[0]] $=$ [[1]] (km)', o: [{ k: 'bieuthuc', rong: 18, d: P.R,
+          hien: '\\sqrt{(' + P.I[0] + tru(P.A[0]) + ')^2+(' + P.I[1] + tru(P.A[1]) + ')^2}', go: 'can((' + P.I[0] + tru(P.A[0]) + ')^2+(' + P.I[1] + tru(P.A[1]) + ')^2)',
+          kiemTra: function (g) { // ô thay số: phải thay tọa độ vào công thức, chỉ ghi kết quả là chưa đạt
+            var v; try { v = MT.tinh(MT.docBieuThuc(g)); } catch (e) { return { dung: false, lyDo: e.message }; }
+            if (!MT.bang(v, P.R)) return false;
+            return /\^|²|\(.*[-+].*\)/.test(String(g)) ? true : { dung: false, lyDo: 'Em cần thay tọa độ của I và A vào công thức khoảng cách' };
+          } }, oKC] },
       { t: 'Vậy $I\\big($[[0]]$;$ [[1]]$\\big)$, khoảng cách từ $I$ đến mỗi trạm là [[2]] km.', o: [oNguyen(P.I[0]), oNguyen(P.I[1]), oKC] }
     ];
   }
-  var CAU_TT = {
-    maCau: 'L10.C4.B11.D1.TT1',
-    ten: 'Thử thách: tam giác không vuông',
+  var CAU_TT = { // thầy dặn 01/12/2026: bỏ câu tam giác vuông, đề chính là ba điểm không tạo thành tam giác vuông (mã câu mới, kết quả câu cũ C1 vẫn giữ trong Sheet)
+    maCau: 'L10.C4.B11.D1.C2',
+    ten: 'Câu 1',
     muc: 'Vận dụng',
-    kpi: true,                       // không nằm trong danh sách câu, mở bằng nút ở trang kết quả
-    moKhi: 'L10.C4.B11.D1.C1',
-    moKhiDung: true,                 // mở khi em điền đúng đáp án cuối (không cần 100%)
-    nutKPI: { ten: '★ Thử thách ★', mo: 'Em tìm đúng nguồn âm rồi! Thử với ba trạm không tạo thành tam giác vuông nhé', khoa: 'Điền đúng tọa độ nguồn âm để mở bài <b>Thử thách</b> (ba trạm không tạo thành tam giác vuông).', xong: '★ Em đã vượt thử thách! Xuất sắc! ★' },
     chiDapAn: false,
     soBoSo: BO_TT.length,
     tao: taoTT,
     de: function (P) {
       var d = function (M) { return '(' + M[0] + ';' + M[1] + ')'; };
-      return '<b>Thử thách.</b> Trên bản đồ (đơn vị trên mỗi trục là ki-lô-mét), ba trạm thu âm đặt tại $A' + d(P.A) + '$, $B' + d(P.B) + '$, $C' + d(P.C) + '$. ' +
-        'Một tiếng nổ phát ra tại vị trí $I(x;y)$ và được ba trạm ghi nhận cùng một thời điểm. Tìm tọa độ điểm $I$ và khoảng cách từ $I$ đến mỗi trạm.<br>' +
-        '<span class="mo nho">Lần này ba trạm không tạo thành tam giác vuông, em thử tìm cách giải khác nhé.</span>';
+      return '<b>Bài toán.</b> Trên bản đồ (đơn vị trên mỗi trục là ki-lô-mét), ba trạm thu âm đặt tại $A' + d(P.A) + '$, $B' + d(P.B) + '$, $C' + d(P.C) + '$. ' +
+        'Một tiếng nổ phát ra tại vị trí $I(x;y)$ và được ba trạm ghi nhận cùng một thời điểm. Tìm tọa độ điểm $I$ và khoảng cách từ $I$ đến mỗi trạm.';
     },
     hinhDe: hinhTT,
     dong: dongTT,
@@ -1435,26 +1436,7 @@ var DANG_TOAN = window.DANG_TOAN || [];
     bai: 'Bài 11. Tích vô hướng của hai vectơ',
     maDang: 'L10.C4.B11.D1',
     tenDang: 'Định vị nguồn âm',
-    cau: [{
-      maCau: 'L10.C4.B11.D1.C1',
-      ten: 'Câu 1. Trường hợp tam giác vuông',
-      muc: 'Vận dụng',
-      chiDapAn: false,
-      soBoSo: BO_SO.length,
-      tao: tao,
-      de: function (P) {
-        return 'Một tín hiệu âm thanh phát đi từ một vị trí $I(a;b)$ trong mặt phẳng tọa độ $Oxy$. ' +
-          'Ba thiết bị ghi tín hiệu tại $O(0;0)$, $A' + diemTex(P.A[0], P.A[1]) + '$, $C' + diemTex(P.C[0], P.C[1]) + '$ nhận được cùng một thời điểm. ' +
-          '<b>Hỏi: Vị trí phát tín hiệu $I(a;b)$ ở đâu?</b>';
-      },
-      hinhDe: function () { return null; },
-      dong: dong,
-      // Trả lời ngay: học sinh điền hai tọa độ của I
-      dapAn: function (P) {
-        return { k: 'nhieuO', t: 'Nguồn âm ở $I\\big($[[0]]$;$ [[1]]$\\big)$', o: [oToaDo(P.I[0]), oToaDo(P.I[1])],
-          hien: 'I' + diemTex(P.I[0], P.I[1]), donVi: '' };
-      }
-    }, CAU_TT]
+    cau: [CAU_TT]
   });
   window.BO_SO_NGUON_AM = BO_SO;
 })();
