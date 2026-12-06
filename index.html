@@ -5824,6 +5824,7 @@ function xemLaiBaiOT(r, x) {
 .ot-pa .katex{font-size:1.02em}
 .ot-pa button>span:last-child{min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;position:relative}
 .ht-nut-lon{font-size:17px;min-height:56px}
+.ht-so-cau{display:inline-flex;align-items:center;background:#1d4ed8;color:#fff;font-weight:800;font-size:16px;padding:4px 14px;border-radius:999px;box-shadow:0 2px 6px rgba(29,78,216,.35);letter-spacing:.2px}
 .ht-tiendo td{white-space:nowrap;vertical-align:top}
 .ht-tiendo td.so{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 :root[data-theme="dark"] .ht-tuluan{background:#3a2608;color:#fde3b0;border-color:#8a4a1f}
@@ -5861,7 +5862,7 @@ function banLuuHT(O) {
   var ph = O.phien || []; if (ph.length && !O.xong && O.phienMo) ph[ph.length - 1][1] = Math.max(0, Math.round(Date.now() / 1000) - ph[ph.length - 1][0]);
   return { ht: 1, ma: O.ma, luot: O.luot, seed: O.seed, tl: O.tl, cur: O.cur, giay: Math.round((Date.now() - O.batDau) / 1000), soDaLam: soDaLamHT(O), tgc: O.tgc.map(function (x) { return Math.round(x * 10) / 10; }),
     roi: O.roi, roiLuc: O.roiLuc || 0, luc: Date.now(), tuLuan: O.tuLuan, soLanVao: O.soLanVao, vao: O.vao, vong: O.vong, lamLai: O.lamLai || null, kq1: O.kq1 || null, nhacNhanh: O.nhacNhanh == null ? null : O.nhacNhanh,
-    xong: !!O.xong, ketQua: O.ketQua || null, tong: O.cau.length, phien: O.phien || [] };
+    xong: !!O.xong, chot: !!O.chot, ketQua: O.ketQua || null, tong: O.cau.length, phien: O.phien || [] };
 }
 function soDaLamHT(O) { return O.cau.filter(function (q, i) { return daLamOT(q, O.tl[i]); }).length; }
 function guiMayChuHT(ban, ngay) {
@@ -5940,7 +5941,7 @@ function batDauHT(de, duong, dang, luot) {
     tl: dang ? dang.tl : cau.map(function (q) { return q.loai === 'ds' ? [null, null, null, null] : q.loai === 'tn' ? null : ''; }),
     cur: dang ? dang.cur || 0 : 0, batDau: dang ? Date.now() - (dang.giay || 0) * 1000 : Date.now(), xong: false,
     tgc: dang && dang.tgc ? dang.tgc : cau.map(function () { return 0; }), roi: dang && dang.roi ? dang.roi : [], moc: 0, roiLuc: 0, dangLam: false,
-    tuLuan: dang && dang.tuLuan ? dang.tuLuan : [], soLanVao: dang ? dang.soLanVao || 1 : 0, vao: Date.now(), vong: dang ? dang.vong || 1 : 1, lamLai: dang ? dang.lamLai : null, kq1: dang ? dang.kq1 : null, nhacNhanh: dang && dang.nhacNhanh != null ? dang.nhacNhanh : null };
+    tuLuan: dang && dang.tuLuan ? dang.tuLuan : [], soLanVao: dang ? dang.soLanVao || 1 : 0, vao: Date.now(), vong: dang ? dang.vong || 1 : 1, lamLai: dang ? dang.lamLai : null, kq1: dang ? dang.kq1 : null, chot: false, nhacNhanh: dang && dang.nhacNhanh != null ? dang.nhacNhanh : null };
   O.truocHT = O.cur;
   O.cNhin = O.cur;
   var moiPhien = !HT_PHIEN[ma + '|' + luot]; HT_PHIEN[ma + '|' + luot] = 1;
@@ -5954,12 +5955,13 @@ function batDauHT(de, duong, dang, luot) {
   }
   if (dang && O.soLanVao - 1 > HT_QUAY_LAI) { // đã hết lượt quay lại: nộp phần đã làm
     luuHT(O, true);
-    return hopThoai('<p><b>Em đã dùng hết ' + HT_QUAY_LAI + ' lần quay lại.</b></p><p>Bài được nộp với những câu em đã làm.</p>', ['Xem kết quả']).then(function () { nopBaiHT(); });
+    return hopThoai('<p><b>Lần trước là lần vào làm cuối cùng (lần quay lại thứ ' + HT_QUAY_LAI + ') và em đã thoát ra.</b></p><p>Vì vậy bài của em <b>đã được tự động chốt nộp</b> với những câu em đã làm.</p>', ['Xem kết quả']).then(function () { nopBaiHT(true); });
   }
   luuHT(O, true); veOtLam();
   if (thoatCau != null) nhacTuLuanHT(O, thoatCau, true);
-  else if (dang && O.soLanVao - 1 === HT_QUAY_LAI && moiPhien) hopThoai('<p><b>Đây là lần quay lại cuối cùng.</b></p><p>Lần này em cố làm xong và nộp bài nhé. Nếu thoát ra nữa, bài sẽ được nộp với những câu đã làm.</p>', ['Em đã hiểu']);
+  else if (dang && O.soLanVao - 1 === HT_QUAY_LAI && moiPhien) hopThoai('<p><b>Đây là lần quay lại cuối cùng (lần thứ ' + HT_QUAY_LAI + ').</b></p><p>Lần này em cố làm xong và nộp bài nhé. <b>Nếu em thoát ra trong lần này, bài sẽ tự động được chốt nộp</b> với những câu đã làm, không làm tiếp được nữa.</p>', ['Em đã hiểu']);
 }
+function laLanCuoiHT(O) { return !!O.soLanVao && O.soLanVao - 1 >= HT_QUAY_LAI; }
 function themTuLuanHT(O, i) { if (O.tuLuan.indexOf(i) < 0) O.tuLuan.push(i); }
 function nhacTuLuanHT(O, i, thoat) {
   hopThoai('<p><b>Câu ' + tenCauHT(O.cau, i) + ': do câu này bạn ' + (thoat ? 'thoát khỏi bài' : 'rời app') + ', có dấu hiệu gian lận nên phải trình bày tự luận câu này nộp cho thầy!</b></p><p class="mo nho">Khi nộp bài, web sẽ liệt kê lại các câu em cần giải tự luận.</p>', ['Em đã hiểu']);
@@ -6012,7 +6014,10 @@ function dsDuocLamHT(O) { if (O.vong === 2 && O.lamLai) return O.lamLai; var a =
     if (!cuoi) { var tb = app.querySelector('.thong-bao.vang'); if (tb && nop) { tb.remove(); nop.parentNode.remove(); } }
     else if (!nop) { var hn = document.createElement('div'); hn.innerHTML = '<div class="thong-bao vang">' + ic('co') + '<span>Đây là câu cuối' + (O.vong === 2 ? ' cần làm lại' : '') + '. Em bấm <b>Các câu</b> để xem lại, rồi bấm <b>Nộp bài</b>.</span></div><div class="hang-nut"><button class="nut xanh rong" id="ot-nop">' + ic('dung') + 'Nộp bài</button></div>'; the.after(hn); document.getElementById('ot-nop').onclick = xinNopHT; }
     document.getElementById('ot-cac-cau').onclick = moBangCauHT;
-    document.getElementById('ot-ve').onclick = function () { luuHT(O, true); O.phienMo = false; dungTheoDoiOT(O); dungGioOT(); veOnTap(O.ma, O.duong); };
+    document.getElementById('ot-ve').onclick = function () {
+      if (laLanCuoiHT(O)) return hopThoai('<p><b>Đây là lần vào làm cuối cùng.</b></p><p>Nếu em thoát ra bây giờ, bài sẽ <b>tự động được chốt nộp</b> với những câu đã làm, không làm tiếp được nữa.</p>', ['Ở lại làm tiếp', 'Thoát và chốt nộp bài']).then(function (k) { if (k === 1) nopBaiHT(true); });
+      luuHT(O, true); O.phienMo = false; dungTheoDoiOT(O); dungGioOT(); veOnTap(O.ma, O.duong);
+    };
     // thông báo trên câu
     var them = '<div class="ht-tuluan" id="ht-tl-bao"' + (O.tuLuan.indexOf(O.cur) >= 0 ? '' : ' style="display:none"') + '>' + ic('co') + ' <b>Do câu này bạn rời app, có dấu hiệu gian lận nên phải trình bày tự luận câu này nộp cho thầy!</b></div>';
     if (O.vong === 2) them += '<div class="ht-lamlai"><b>Làm lại câu sai (' + (vt + 1) + '/' + ds.length + ')</b><div class="ot-kt" style="margin-top:8px"><b class="tde">Công thức cần nhớ</b>' + tex(O.de.cau[O.cur].kienThuc) + '</div></div>';
@@ -6047,11 +6052,12 @@ function xinNopHT() {
   });
 }
 /* ---------- nộp bài ---------- */
-function nopBaiHT() {
+function nopBaiHT(chot) {
   var O = S.ot; dungGioOT(); if (O.roiLuc) kiemRoiOT(); dungTheoDoiOT(O);
   var kq = chamHT(O.cau, O.tl), lan = O.vong;
   O.giay = Math.round((Date.now() - O.batDau) / 1000); O.kq = kq; O.tab = null;
-  var conLamLai = lan === 1 && !kq.dat;
+  var conLamLai = lan === 1 && !kq.dat && !chot;
+  if (chot) O.chot = true;
   if (lan === 1) O.kq1 = { tram: kq.tram, dat: kq.dat, tl: JSON.parse(JSON.stringify(O.tl)) };
   O.xong = !conLamLai || true; // dừng làm bài (nếu được làm lại thì mở lại khi em bấm)
   O.ketQua = { tram: kq.tram, dat: kq.dat, lan: lan, conLamLai: conLamLai };
@@ -6060,7 +6066,7 @@ function nopBaiHT() {
   var soSai = kq.tung.filter(function (c) { return !c.dung; }).length;
   var gui = { maCau: O.ma, tenCau: O.de.tenNgan + (lan === 2 ? ' (làm lại câu sai)' : ''), muc: Math.round(kq.tram / 10), cach: 'day', soGoiY: 0, xemTB: 0, soSai: soSai,
     chuaXong: O.cau.some(function (q, i) { return !daLamOT(q, O.tl[i]); }), seed: O.seed, giay: O.giay,
-    chiTiet: JSON.stringify({ v: 1, ot: 1, ht: 1, lan: lan, dat: kq.dat ? 1 : 0, diem: kq.tram / 100, tl: O.tl, dc: kq.tung.map(function (c) { return c.tram; }),
+    chiTiet: JSON.stringify({ v: 1, ot: 1, ht: 1, lan: lan, chot: O.chot ? 1 : 0, dat: kq.dat ? 1 : 0, diem: kq.tram / 100, tl: O.tl, dc: kq.tung.map(function (c) { return c.tram; }),
       tgc: O.tgc.map(function (x) { return Math.round(x); }), roi: O.roi, tuLuan: O.tuLuan, nhacNhanh: O.nhacNhanh, lamLai: O.lamLai || null, tl1: lan === 2 && O.kq1 ? O.kq1.tl : undefined }) };
   veKetQuaHT();
   function guiDi() {
@@ -6087,7 +6093,7 @@ function batDauLamLaiHT() {
 function moLaiKetQuaHT(de, duong, dang) {
   var cau = taoDeHT(de, dang.seed);
   S.ot = { ma: de.ma, de: de, duong: duong, seed: dang.seed, luot: dang.luot || 1, cau: cau, ht: true, tl: dang.tl, tgc: dang.tgc || [], roi: dang.roi || [], tuLuan: dang.tuLuan || [],
-    soLanVao: dang.soLanVao, vao: dang.vao, vong: dang.vong || 1, lamLai: dang.lamLai, kq1: dang.kq1, xong: true, giay: dang.giay, ketQua: dang.ketQua, cur: 0 };
+    soLanVao: dang.soLanVao, vao: dang.vao, vong: dang.vong || 1, lamLai: dang.lamLai, kq1: dang.kq1, chot: !!dang.chot, xong: true, giay: dang.giay, ketQua: dang.ketQua, cur: 0 };
   S.ot.kq = chamHT(cau, dang.tl); veKetQuaHT();
 }
 /* ---------- kết quả ---------- */
@@ -6103,7 +6109,9 @@ function veKetQuaHT() {
     '<p class="ot-phan-ten" style="margin-top:14px">Bảng kết quả từng câu' + (xemGiai ? ' (bấm số câu để xem lời giải)' : '') + '</p>' +
     '<div class="ot-chu-giai"><span><i style="background:#10b981"></i>Đúng</span><span><i style="background:#f59e0b"></i>Đúng một phần</span><span><i style="background:#ef4444"></i>Sai hoặc bỏ trống</span></div>' +
     luoiCauOT(O.cau, function (i) { var c = k.tung[i]; return { cls: (c.dung ? 'kq-dung' : c.tram > 0 ? 'kq-mot' : 'kq-sai') + (O.tuLuan.indexOf(i) >= 0 ? ' tl-co' : ''), ten: c.dung ? 'đúng' : 'sai' }; }) +
-    '<div class="hang-nut">' + (conLamLai ? '<button class="nut ht-nut-lon" id="ht-lamlai">' + ic('lamlai') + 'Làm lại ' + soSai + ' câu sai</button>' : '<button class="nut" id="ot-lai">' + ic('lamlai') + 'Làm đề mới</button>') +
+    (O.chot ? '<div class="ht-trangthai xong" style="margin-top:8px">' + ic('dung') + 'Em đã chốt nộp bài này.</div>' : '') +
+    '<div class="hang-nut">' + (conLamLai ? '<button class="nut ht-nut-lon" id="ht-lamlai">' + ic('lamlai') + 'Làm lại ' + soSai + ' câu sai</button>' : '') +
+    (O.chot ? '<button class="nut" id="ot-lai">' + ic('lamlai') + 'Làm đề mới</button>' : '<button class="nut xanh ht-nut-lon" id="ht-chot">' + ic('dung') + 'Nộp bài</button>') +
     '<button class="nut phu" id="ot-ve2">Về Lớp ' + esc(O.de.lop) + '</button></div></div>';
   var dsTL = O.dsTL = canTuLuanHT(O, conLamLai);
   if (dsTL.length) h += '<div class="the" style="border:1.5px solid #f5b37a"><b style="font-size:16px">Các câu em phải trình bày tự luận ra giấy nộp thầy (' + dsTL.length + ' câu)</b>' +
@@ -6117,6 +6125,7 @@ function veKetQuaHT() {
   var ve = function () { veTrangChu(O.duong); };
   document.getElementById('ot-ve').onclick = ve; document.getElementById('ot-ve2').onclick = ve;
   var ll = document.getElementById('ht-lamlai'); if (ll) ll.onclick = batDauLamLaiHT;
+  var ch = document.getElementById('ht-chot'); if (ch) ch.onclick = function () { xinChotHT(O, kqT, soSai); };
   var lai = document.getElementById('ot-lai'); if (lai) lai.onclick = function () { batDauHT(O.de, O.duong, null, (O.luot || 1) + 1); };
   var tabLg = document.getElementById('tab-lg'), tabOn = document.getElementById('tab-on');
   var moTab = function (t, den) {
@@ -6128,6 +6137,16 @@ function veKetQuaHT() {
   if (tabLg) tabLg.onclick = function () { moTab('lg'); };
   tabOn.onclick = function () { moTab('on'); };
   if (xemGiai) app.querySelectorAll('.the .ot-luoi button').forEach(function (x) { x.onclick = function () { moTab('lg', Number(x.getAttribute('data-i'))); }; });
+}
+function xinChotHT(O, kqT, soSai) {
+  var noi = kqT.dat ? '<p><b>Em đã hoàn thành bài ôn tập.</b></p><p>Em có chắc muốn nộp bài không? Sau khi nộp, bài được chốt và không sửa được nữa.</p>'
+    : kqT.conLamLai ? '<p><b>Em chưa hoàn thành bài ôn tập</b> và vẫn còn 1 lần làm lại ' + soSai + ' câu sai.</p><p>Em có chắc muốn nộp bài luôn, <b>không làm lại</b> các câu sai không? Sau khi nộp, bài được chốt và không làm lại được nữa.</p>'
+    : '<p><b>Em chưa hoàn thành bài ôn tập.</b></p><p>Em có chắc muốn nộp bài không? Sau khi nộp, bài được chốt.</p>';
+  hopThoai(noi, ['Quay lại', 'Chắc chắn nộp bài']).then(function (k) { if (k === 1) chotHT(O); });
+}
+function chotHT(O) {
+  O.chot = true; if (O.ketQua) O.ketQua.conLamLai = false;
+  luuHT(O, true); veKetQuaHT();
 }
 function canTuLuanHT(O, conLamLai) { // [câu, lí do]: rời app, đúng quá nhanh → tất cả; làm sai → mỗi dạng 1 câu (khi không còn lượt làm lại)
   var ds = [], daDang = {};
@@ -6147,7 +6166,7 @@ function traLoiEmHT(q, a) {
 }
 function theGiaiHT(O, i) {
   var q = O.cau[i], c = O.kq.tung[i], nhan = c.dung ? 'Đúng' : q.loai === 'ds' ? 'Đúng ' + (c.soY || 0) + '/4 ý' : 'Sai';
-  return '<div class="the" id="lg-' + i + '" style="scroll-margin-top:80px"><div class="ot-dau-cau"><span class="chip-hang" style="margin:0"><span class="chip muc-th">' + OT_TEN_PHAN[q.phan] + '</span><span class="chip">Câu ' + soThuTuCau(O.cau, i) + '</span>' + ((O.dsTL || []).some(function (x) { return x[0] === i; }) ? '<span class="chip" style="background:#fde7d3;color:#b4480b">Trình bày tự luận nộp thầy</span>' : '') + '</span>' +
+  return '<div class="the" id="lg-' + i + '" style="scroll-margin-top:80px"><div class="ot-dau-cau"><span class="chip-hang" style="margin:0"><span class="chip muc-th">' + OT_TEN_PHAN[q.phan] + '</span><span class="ht-so-cau">Câu ' + soThuTuCau(O.cau, i) + '</span>' + ((O.dsTL || []).some(function (x) { return x[0] === i; }) ? '<span class="chip" style="background:#fde7d3;color:#b4480b">Trình bày tự luận nộp thầy</span>' : '') + '</span>' +
     '<span class="nhan ' + (c.dung ? 'd100' : c.tram ? 'dmot' : '') + '"' + (!c.dung && !c.tram ? ' style="background:var(--sai2);color:var(--sai)"' : '') + '>' + nhan + '</span></div>' +
     phanDeVaGiaiOT(q, O.tl[i], true) + '<p class="ot-tom">' + tomTatTraLoiOT(q, O.tl[i]) + '</p></div>';
 }
@@ -6211,7 +6230,7 @@ function veTienDoHT(de) {
           if (!d) return '<tr><td>' + esc(hs.hoTen) + '</td><td class="mo" colspan="7">chưa vào làm</td></tr>';
           var tg = (d.tgc || []).reduce(function (s, v) { return s + (Number(v) || 0); }, 0), lam = d.soDaLam || 0;
           var nh = nhanhHT(de, { tgc: d.tgc, tl: d.tl, dc: null }).length;
-          var tt = d.xong ? (d.ketQua && d.ketQua.dat ? '<span class="td-chip bt">Đã nộp · hoàn thành</span>' : d.ketQua && d.ketQua.conLamLai ? '<span class="td-chip chua">Đã nộp · chờ làm lại câu sai</span>' : '<span class="td-chip chua">Đã nộp</span>') : '<span class="td-chip bat" style="background:#dbeafe;color:#1d4ed8">Đang làm' + (d.vong === 2 ? ' lại câu sai' : '') + '</span>';
+          var tt = d.xong && d.chot ? (d.ketQua && d.ketQua.dat ? '<span class="td-chip bt">Đã chốt nộp · hoàn thành</span>' : '<span class="td-chip chua">Đã chốt nộp · chưa hoàn thành</span>') : d.xong ? (d.ketQua && d.ketQua.dat ? '<span class="td-chip bt">Đã nộp · hoàn thành</span>' : d.ketQua && d.ketQua.conLamLai ? '<span class="td-chip chua">Đã nộp · chờ làm lại câu sai</span>' : '<span class="td-chip chua">Đã nộp</span>') : '<span class="td-chip bat" style="background:#dbeafe;color:#1d4ed8">Đang làm' + (d.vong === 2 ? ' lại câu sai' : '') + '</span>';
           return '<tr><td>' + esc(hs.hoTen) + '</td><td class="so"><b>' + lam + '/' + (d.tong || tong) + '</b></td><td>' + (d.vao ? ngayGio(d.vao) : '–') + '<br><span class="mo nho">lưu lúc ' + ngayGio(x.capNhat || d.luc) + '</span></td><td class="so">' + giayVN(tg) + '</td><td class="so">' + (lam ? giayVN(tg / lam) : '–') + '</td><td>' + tt + '<br><a class="ht-mo-phien" style="cursor:pointer;text-decoration:underline;font-size:13px">vào ' + ((d.phien || []).length || d.soLanVao || 1) + ' lần ›</a></td>' +
             '<td class="so">' + (nh ? '<span class="td-chip bat">' + nh + ' câu</span>' : '0') + '</td><td class="so">' + ((d.tuLuan || []).length ? '<span class="td-chip bat">' + d.tuLuan.length + ' câu</span>' : '0') + '</td></tr>' + dongPhienHT(d, hs.tk.toLowerCase());
         }).join('') + '</table></div>';
