@@ -3206,6 +3206,1021 @@ function taoDeOnTap(de, seed) { return de.cau.map(function (c, i) { return taoCa
 
 <script>
 /* ============================================================
+   LỚP 11 - ÔN TẬP KIỂM TRA HK1 26-27 (theo file ôn tập của thầy)
+   48 câu trắc nghiệm (12 dạng x 4), 16 câu đúng sai (4 dạng x 4), 24 câu trả lời ngắn (6 dạng x 4).
+   Mỗi câu là một bộ sinh: cùng công thức, cùng bước giải, chỉ đổi số hoặc đổi tên điểm.
+   ============================================================ */
+var C11 = [];
+var L11 = (function () {
+  var L = OTL;
+  function lai() { throw new Error('lai'); }
+  function gcd(a, b) { return L.ucln(a, b); }
+  // góc k phần mười hai của pi: 2 -> pi/6
+  function pi(k) {
+    if (k === 0) return '0';
+    var g = gcd(Math.abs(k), 12), p = k / g, q = 12 / g, s = p < 0 ? '-' : '', a = Math.abs(p);
+    var tu = (a === 1 ? '' : a) + '\\pi';
+    return q === 1 ? s + tu : s + '\\dfrac{' + tu + '}{' + q + '}';
+  }
+  function cong(k) { return k === 0 ? '' : k > 0 ? '+' + pi(k) : pi(k); } // "+pi/6" hoặc "-pi/6"
+  function goc(a, per) { var kk = per === 24 ? 'k2\\pi' : 'k\\pi'; return a === 0 ? kk : pi(a) + '+' + kk; }
+  function tapLG(ds, per) { return '\\left\\{' + ds.map(function (a) { return goc(a, per); }).join(';\\ ') + '\\mid k\\in\\mathbb{Z}\\right\\}'; }
+  function chuan(ds, per) {
+    var s = []; ds.forEach(function (a) { var m = ((a % per) + per) % per; if (s.indexOf(m) < 0) s.push(m); });
+    s.sort(function (a, b) { return a - b; });
+    if (per === 24 && s.length === 2 && s[1] - s[0] === 12) { per = 12; s = [s[0]]; }
+    if (per === 12) s = s.map(function (x) { return x % 12; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort(function (a, b) { return a - b; });
+    return per + ':' + s.join(',');
+  }
+  // giá trị lượng giác đặc biệt theo góc (phần mười hai của pi): [p, q, r] = p/q*sqrt(r)
+  var SIN12 = { 0: [0, 1, 1], 2: [1, 2, 1], 3: [1, 2, 2], 4: [1, 2, 3], 6: [1, 1, 1], 8: [1, 2, 3], 9: [1, 2, 2], 10: [1, 2, 1] };
+  function sinK(k) { k = ((k % 24) + 24) % 24; var am = k > 12; if (am) k -= 12; var v = SIN12[k]; if (!v) return null; return am && v[0] ? [-v[0], v[1], v[2]] : v.slice(); }
+  function cosK(k) { return sinK(6 - k); }
+  function giaTri(v) { return v[0] * Math.sqrt(v[2]) / v[1]; }
+  function texGT(v) { return L.can(v[0], v[1], v[2]); }
+  // đa thức: [a, b, c] với bậc giảm dần -> "6x^{2}+x-1"
+  function daThuc(he, bien) {
+    bien = bien || 'x'; var n = he.length - 1, s = '';
+    he.forEach(function (a, i) {
+      if (!a) return; var m = n - i, tri = Math.abs(a);
+      var phan = m === 0 ? String(tri) : (tri === 1 ? '' : tri) + bien + (m > 1 ? '^{' + m + '}' : '');
+      s += (a < 0 ? '-' : (s ? '+' : '')) + phan;
+    });
+    return s || '0';
+  }
+  function nhan(p, q) { var r = []; for (var i = 0; i < p.length + q.length - 1; i++) r.push(0); p.forEach(function (a, i) { q.forEach(function (b, j) { r[i + j] += a * b; }); }); return r; }
+  function ngoacBN(a, b, bien) { return '(' + daThuc([a, b], bien) + ')'; } // (2x-1)
+  function so(x, d) { // số kiểu Việt Nam, bỏ số 0 thừa
+    var t = d == null ? String(x) : (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d);
+    if (d != null && t.indexOf('.') >= 0) t = t.replace(/0+$/, '').replace(/\.$/, '');
+    if (t === '-0') t = '0';
+    return t.replace('.', ',');
+  }
+  function soCD(x, d) { return (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d).replace('.', ','); } // giữ đủ d chữ số
+  function tron(x, d) { var m = Math.pow(10, d); return Math.round(x * m + 1e-9) / m; }
+  function satNguong(x, d) { var m = x * Math.pow(10, d), f = m - Math.floor(m); return Math.abs(f - 0.5) < 0.06; }
+  function ngoac(x) { return x < 0 ? '(' + x + ')' : String(x); }
+  function tien(x) { return String(x).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); } // 500000 -> 500.000
+  function chonDS(r, ds) { // [phát biểu đúng, phát biểu sai, lời giải]
+    var chon = ds.map(function () { return r.tung(); });
+    if (chon.every(function (x) { return x; }) || chon.every(function (x) { return !x; })) chon[r.so(0, 3)] = !chon[0];
+    return ds.map(function (y, i) { return { t: chon[i] ? y[0] : y[1], dung: chon[i], giai: y[2] }; });
+  }
+  function tn(r, de, dung, sai, giai, hinh) { // câu trắc nghiệm: 3 phương án sai khác nhau và khác đáp án
+    var ds = L.khacNhau(sai.filter(function (x) { return x !== dung; }), 3), p = L.tronPA(r, dung, ds);
+    return { loai: 'tn', de: de, pa: p.pa, dung: p.dung, giai: giai, hinh: hinh || null };
+  }
+  function $(x) { return '$' + x + '$'; }
+  /* ---------- bảng số liệu (HTML) ---------- */
+  function bang(hang, cot1Rong) { // hang: [[ô, ô, ...], ...]; hàng đầu là tiêu đề
+    return '<div class="ot11-cuon"><table class="ot11-bang">' + hang.map(function (h, i) {
+      return '<tr>' + h.map(function (o, j) { var th = i === 0 || j === 0; return '<' + (th ? 'th' : 'td') + (j === 0 && cot1Rong ? ' style="min-width:' + cot1Rong + 'px"' : '') + '>' + o + '</' + (th ? 'th' : 'td') + '>'; }).join('') + '</tr>';
+    }).join('') + '</table></div>';
+  }
+  function khoang(a, b) { return $('[' + so(a) + ';' + so(b) + ')'); }
+  /* ---------- hình ---------- */
+  var DEN = '#1f2a5a';
+  function bieuDoCot(tieuDe, nhanX, nhanY, nhom, tanSo) {
+    var W = 520, H = 290, x0 = 62, y0 = 230, rong = W - x0 - 16, cao = 175;
+    var lon = Math.max.apply(null, tanSo), buoc = [1, 2, 4, 5, 8, 10, 20, 25, 40, 50, 100].filter(function (b) { return lon / b <= 6; })[0] || 100;
+    var top = Math.ceil((lon * 1.15) / buoc) * buoc, s = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="hinh" style="max-width:520px" role="img" aria-label="' + tieuDe + '">';
+    s += '<text x="' + (x0 + rong / 2) + '" y="20" font-size="16" text-anchor="middle" font-family="Times New Roman,serif" fill="' + DEN + '">' + tieuDe + '</text>';
+    for (var v = 0; v <= top; v += buoc) {
+      var y = y0 - v / top * cao;
+      s += '<line x1="' + x0 + '" y1="' + y.toFixed(1) + '" x2="' + (x0 + rong) + '" y2="' + y.toFixed(1) + '" stroke="#e1e4ea"/><text x="' + (x0 - 7) + '" y="' + (y + 4).toFixed(1) + '" font-size="12" text-anchor="end" font-family="Times New Roman,serif" fill="' + DEN + '">' + v + '</text>';
+    }
+    s += '<line x1="' + x0 + '" y1="' + y0 + '" x2="' + (x0 + rong) + '" y2="' + y0 + '" stroke="' + DEN + '" stroke-width="1.5"/><line x1="' + x0 + '" y1="' + (y0 - cao - 6) + '" x2="' + x0 + '" y2="' + y0 + '" stroke="' + DEN + '" stroke-width="1.5"/>';
+    var n = tanSo.length, o = rong / n;
+    tanSo.forEach(function (f, i) {
+      var h = f / top * cao, x = x0 + i * o + o * 0.18, w = o * 0.64;
+      s += '<rect x="' + x.toFixed(1) + '" y="' + (y0 - h).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" fill="#b9c3d6" stroke="#46506a"/>' +
+        '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (y0 - h - 6).toFixed(1) + '" font-size="13" font-weight="bold" text-anchor="middle" font-family="Times New Roman,serif" fill="' + DEN + '">' + f + '</text>' +
+        '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (y0 + 17) + '" font-size="13" text-anchor="middle" font-family="Times New Roman,serif" fill="' + DEN + '">' + nhom[i] + '</text>';
+    });
+    s += '<text x="' + (x0 + rong / 2) + '" y="' + (y0 + 40) + '" font-size="14" text-anchor="middle" font-family="Times New Roman,serif" fill="' + DEN + '">' + nhanX + '</text>' +
+      '<text transform="translate(16 ' + (y0 - cao / 2) + ') rotate(-90)" font-size="14" text-anchor="middle" font-family="Times New Roman,serif" fill="' + DEN + '">' + nhanY + '</text></svg>';
+    return s;
+  }
+  // khối hình: dinh = {ten: [x, y]} (toạ độ vẽ), canh = [[a, b, an]], diem = [[ten, x, y, huongNhan]]
+  function veKhoi(dinh, canh, diem, nhanLech) {
+    var xs = [], ys = []; Object.keys(dinh).forEach(function (k) { xs.push(dinh[k][0]); ys.push(dinh[k][1]); });
+    var mx = Math.min.apply(null, xs) - 34, Mx = Math.max.apply(null, xs) + 34, my = Math.min.apply(null, ys) - 30, My = Math.max.apply(null, ys) + 30;
+    var s = '<svg viewBox="' + mx.toFixed(0) + ' ' + my.toFixed(0) + ' ' + (Mx - mx).toFixed(0) + ' ' + (My - my).toFixed(0) + '" class="hinh" style="max-width:300px" role="img" aria-label="Hình vẽ">';
+    canh.forEach(function (c) { var a = dinh[c[0]], b = dinh[c[1]]; s += '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '" stroke="' + DEN + '" stroke-width="2.2"' + (c[2] ? ' stroke-dasharray="7 5"' : '') + '/>'; });
+    var nhan = function (t, x, y, dx, dy) { return '<text x="' + (x + dx).toFixed(1) + '" y="' + (y + dy).toFixed(1) + '" font-size="19" font-style="italic" font-family="Times New Roman,serif" fill="' + DEN + '" text-anchor="middle">' + t.replace(/'/g, '′') + '</text>'; };
+    Object.keys(dinh).forEach(function (k) { var p = dinh[k], l = (nhanLech && nhanLech[k]) || [0, -10]; s += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3.6" fill="' + DEN + '"/>' + nhan(k, p[0], p[1], l[0], l[1] + 5); });
+    (diem || []).forEach(function (d) { s += '<circle cx="' + d[1].toFixed(1) + '" cy="' + d[2].toFixed(1) + '" r="3.6" fill="#e53935"/>' + nhan(d[0], d[1], d[2], d[3][0], d[3][1] + 5); });
+    return s + '</svg>';
+  }
+  function phanBo(r, k, n, lo, hi) { // k số nguyên trong [lo; hi] có tổng n
+    for (var t = 0; t < 60; t++) { var a = [], s = 0; for (var i = 0; i < k - 1; i++) { a.push(r.so(lo, hi)); s += a[i]; } var cuoi = n - s; if (cuoi >= lo && cuoi <= hi) { a.push(cuoi); return a; } }
+    lai();
+  }
+  function giua(a, b) { return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
+  return { lai: lai, pi: pi, cong: cong, goc: goc, tapLG: tapLG, chuan: chuan, sinK: sinK, cosK: cosK, giaTri: giaTri, texGT: texGT, daThuc: daThuc, nhan: nhan, ngoacBN: ngoacBN,
+    so: so, soCD: soCD, tron: tron, satNguong: satNguong, ngoac: ngoac, tien: tien, chonDS: chonDS, tn: tn, $: $, bang: bang, khoang: khoang, bieuDoCot: bieuDoCot, veKhoi: veKhoi, giua: giua, phanBo: phanBo, gcd: gcd };
+})();
+function them11(dang, chuDe, kienThuc, mucDo, tg, phan, ds) { // ds: các hàm tao(r) theo thứ tự câu trong file
+  ds.forEach(function (f) { C11.push({ phan: phan, dang: dang, chuDe: chuDe, kienThuc: kienThuc, mucDo: mucDo, tg: tg, tao: f }); });
+}
+
+/* ======================= PHẦN I ======================= */
+(function () {
+  var L = OTL, K = L11, $ = K.$;
+  /* ---- Dạng 1. Phương trình lượng giác cơ bản ---- */
+  var GT = [ // giá trị: tex, 2v, arccos, arcsin (phần mười hai của pi)
+    { t: '\\dfrac{1}{2}', h: '1', c: 4, s: 2, loai: 'nua' }, { t: '-\\dfrac{1}{2}', h: '-1', c: 8, s: -2, loai: 'nua' },
+    { t: '\\dfrac{\\sqrt{2}}{2}', h: '\\sqrt{2}', c: 3, s: 3, loai: 'can' }, { t: '-\\dfrac{\\sqrt{2}}{2}', h: '-\\sqrt{2}', c: 9, s: -3, loai: 'can' },
+    { t: '\\dfrac{\\sqrt{3}}{2}', h: '\\sqrt{3}', c: 2, s: 4, loai: 'can' }, { t: '-\\dfrac{\\sqrt{3}}{2}', h: '-\\sqrt{3}', c: 10, s: -4, loai: 'can' }];
+  function d1(kieu) {
+    return function (r) {
+      var ham = kieu.charAt(0) === 'c' ? 'cos' : 'sin', loai = kieu === 'cos1' || kieu === 'sin2' ? 'nua' : 'can';
+      var v = r.chon(GT.filter(function (g) { return g.loai === loai; })), ph = r.chon([2, -2, 4, -4, 3, -3]), P = K.cong(ph);
+      var trong = 'x' + P, pt;
+      if (kieu === 'cos1') pt = '2\\cos\\left(' + trong + '\\right)=' + v.h;
+      else if (kieu === 'cos2') pt = '2\\cos\\left(' + trong + '\\right)' + (v.h.charAt(0) === '-' ? '+' + v.h.slice(1) : '-' + v.h) + '=0';
+      else pt = '\\sin\\left(' + trong + '\\right)=' + v.t;
+      var a = ham === 'cos' ? v.c : v.s, dung, sai;
+      if (ham === 'cos') {
+        dung = [-ph + a, -ph - a];
+        sai = [[[-ph + a], 24], [[ph + a, ph - a], 24], [[-ph + a, -ph + 12 - a], 24], [[-ph + a, -ph - a], 12]];
+      } else {
+        dung = [-ph + a, -ph + 12 - a];
+        sai = [[[-ph + a, -ph + 12 - a], 12], [[-ph + a, -ph - a], 24], [[ph + a, ph + 12 - a], 24], [[-ph + a], 24]];
+      }
+      var cd = K.chuan(dung, 24), dsSai = [], da = [cd];
+      sai.forEach(function (s) { var c = K.chuan(s[0], s[1]); if (da.indexOf(c) < 0) { da.push(c); dsSai.push($(K.tapLG(s[0], s[1]))); } });
+      if (dsSai.length < 3) K.lai();
+      var buoc1 = ham === 'cos' ? (kieu === 'cos1' || kieu === 'cos2' ? '\\cos\\left(' + trong + '\\right)=' + v.t + '=\\cos ' + K.pi(a) : '')
+        : '\\sin\\left(' + trong + '\\right)=\\sin\\left(' + K.pi(a) + '\\right)';
+      var giai = '$' + pt + '\\Leftrightarrow ' + buoc1 + '$<br>' +
+        (ham === 'cos' ? '$\\Leftrightarrow ' + trong + '=\\pm ' + K.pi(a) + '+k2\\pi$'
+          : '$\\Leftrightarrow\\left[\\begin{array}{l}' + trong + '=' + K.pi(a) + '+k2\\pi\\\\ ' + trong + '=\\pi-\\left(' + K.pi(a) + '\\right)+k2\\pi\\end{array}\\right.$') +
+        '<br>$\\Leftrightarrow\\left[\\begin{array}{l}x=' + K.goc(dung[0], 24) + '\\\\ x=' + K.goc(dung[1], 24) + '\\end{array}\\right.\\ (k\\in\\mathbb{Z})$.<br>Vậy tập nghiệm là $' + K.tapLG(dung, 24) + '$.';
+      return K.tn(r, 'Tập nghiệm của phương trình ' + (ham === 'sin' ? 'lượng giác ' : '') + '$' + pt + '$ là', $(K.tapLG(dung, 24)), dsSai, giai);
+    };
+  }
+  them11('I.1', 'Phương trình lượng giác cơ bản',
+    '<ul><li>$\\cos x=\\cos\\alpha\\Leftrightarrow x=\\pm\\alpha+k2\\pi\\ (k\\in\\mathbb{Z})$.</li><li>$\\sin x=\\sin\\alpha\\Leftrightarrow x=\\alpha+k2\\pi$ hoặc $x=\\pi-\\alpha+k2\\pi$.</li>' +
+    '<li>Đưa về dạng $\\cos(\\dots)=m$ hoặc $\\sin(\\dots)=m$ trước (chuyển vế, chia hệ số), rồi viết $m$ thành $\\cos\\alpha$ hoặc $\\sin\\alpha$: $\\dfrac12=\\cos\\dfrac{\\pi}{3}=\\sin\\dfrac{\\pi}{6}$, $\\dfrac{\\sqrt2}{2}=\\cos\\dfrac{\\pi}{4}=\\sin\\dfrac{\\pi}{4}$, $\\dfrac{\\sqrt3}{2}=\\cos\\dfrac{\\pi}{6}=\\sin\\dfrac{\\pi}{3}$; $\\sin(-\\alpha)=-\\sin\\alpha$, $\\cos(\\pi-\\alpha)=-\\cos\\alpha$.</li>' +
+    '<li>Cuối cùng chuyển phần cộng thêm của $x$ sang vế phải (đổi dấu).</li></ul>', 'Hiểu', [30, 300], 1, [d1('cos1'), d1('cos2'), d1('sin1'), d1('sin2')]);
+
+  /* ---- Dạng 2. Cấp số cộng: tìm số hạng từ hệ điều kiện ---- */
+  function u(i) { return 'u_{' + i + '}'; }
+  function d2(kieu) {
+    return function (r) {
+      var u1 = r.so(-15, 15), d = r.chon([-1, 1]) * r.so(2, 9), U = function (i) { return u1 + (i - 1) * d; };
+      var pt1, pt2, h1, h2, A1, B1, A2, B2, n;
+      if (kieu === 'ba') {
+        var bo = r.chon([[1, 3, 5], [2, 4, 6], [1, 4, 7], [2, 3, 7]]), cap = r.chon([[1, 6], [2, 7], [3, 5], [1, 8], [2, 6]]);
+        A1 = 3; B1 = bo[0] + bo[1] + bo[2] - 3; A2 = 2; B2 = cap[0] + cap[1] - 2;
+        if (A1 * B2 - A2 * B1 === 0) K.lai();
+        pt1 = u(bo[0]) + '+' + u(bo[1]) + '+' + u(bo[2]) + '=' + (U(bo[0]) + U(bo[1]) + U(bo[2]));
+        pt2 = u(cap[0]) + '+' + u(cap[1]) + '=' + (U(cap[0]) + U(cap[1]));
+        h1 = '3u_1+' + B1 + 'd=' + (U(bo[0]) + U(bo[1]) + U(bo[2])); h2 = '2u_1+' + B2 + 'd=' + (U(cap[0]) + U(cap[1]));
+        n = r.so(9, 20);
+      } else {
+        var p = r.so(2, 5), q = r.so(p + 1, p + 6), s = r.so(q + 1, q + 5);
+        A1 = 1; B1 = p - 1; A2 = 2; B2 = q + s - 2; if (A1 * B2 - A2 * B1 === 0) K.lai();
+        pt1 = u(p) + '=' + U(p); pt2 = u(q) + '+' + u(s) + '=' + (U(q) + U(s));
+        h1 = 'u_1+' + B1 + 'd=' + U(p); h2 = '2u_1+' + B2 + 'd=' + (U(q) + U(s));
+        n = r.so(s + 2, 26);
+      }
+      var dung = U(n), sai = [U(n + 1), U(n - 1), -dung, u1 + n * d + d, U(n) + 2 * d].map(function (x) { return $(u(n) + '=' + x); });
+      var giai = 'Gọi $d$ là công sai. Dùng $u_n=u_1+(n-1)d$:<br>$\\left\\{\\begin{array}{l}' + pt1 + '\\\\ ' + pt2 + '\\end{array}\\right.\\Leftrightarrow\\left\\{\\begin{array}{l}' + h1 + '\\\\ ' + h2 + '\\end{array}\\right.\\Leftrightarrow\\left\\{\\begin{array}{l}u_1=' + u1 + '\\\\ d=' + d + '\\end{array}\\right.$<br>' +
+        'Vậy $' + u(n) + '=u_1+' + (n - 1) + 'd=' + u1 + '+' + (n - 1) + '\\cdot' + K.ngoac(d) + '=' + dung + '$.';
+      return K.tn(r, 'Cho cấp số cộng $\\left(u_n\\right)$ thỏa mãn $\\left\\{\\begin{array}{l}' + pt1 + '\\\\ ' + pt2 + '\\end{array}\\right.$. Tính số hạng thứ $' + n + '$ của cấp số cộng' + (kieu === 'ba' ? '' : ' $\\left(u_n\\right)$') + '.', $(u(n) + '=' + dung), sai, giai);
+    };
+  }
+  them11('I.2', 'Cấp số cộng – tìm số hạng từ hệ điều kiện',
+    '<ul><li>Số hạng tổng quát: $u_n=u_1+(n-1)d$ (ví dụ $u_9=u_1+8d$).</li><li>Viết mỗi điều kiện theo $u_1$ và $d$, được hệ hai phương trình bậc nhất hai ẩn; giải hệ (máy tính: EQN).</li><li>Thay $u_1$, $d$ vào công thức để tính số hạng cần tìm.</li></ul>',
+    'Hiểu', [40, 300], 1, [d2('mot'), d2('ba'), d2('mot'), d2('mot')]);
+
+  /* ---- Dạng 3. Cấp số nhân: tổng n số hạng đầu ---- */
+  function d3(kieu) {
+    return function (r) {
+      var u1, qT, Sn, n, qv, giaiQ;
+      function S(k) { return kieu === 'phan' ? u1 * (1 - Math.pow(qv, k)) / (1 - qv) : u1 * (1 - Math.pow(qv, k)) / (1 - qv); }
+      if (kieu === 'phan') {
+        var m = r.chon([2, 2, 3]); n = m === 2 ? r.so(6, 10) : r.so(5, 7);
+        var c = m === 2 ? r.chon([1, 1, 3]) : 1; u1 = c * Math.pow(m, n); qv = 1 / m; qT = '\\dfrac{1}{' + m + '}';
+      } else {
+        var m2 = r.chon([2, 3]); n = m2 === 2 ? r.so(7, 12) : r.so(5, 8); u1 = r.so(1, 7); qv = -m2; qT = String(-m2);
+      }
+      Sn = Math.round(S(n));
+      var sai = [Math.round(S(n - 1)), Math.round(S(n + 1)), -Sn, 2 * Sn].map(function (x) { return $(String(x)); });
+      var giai = '$S_{' + n + '}=\\dfrac{u_1\\left(1-q^{' + n + '}\\right)}{1-q}=\\dfrac{' + u1 + '\\left(1-' + (kieu === 'phan' ? '\\left(' + qT + '\\right)' : '(' + qT + ')') + '^{' + n + '}\\right)}{1-' + (kieu === 'phan' ? qT : '(' + qT + ')') + '}=' + Sn + '$.';
+      return K.tn(r, 'Cho cấp số nhân $\\left(u_n\\right)$ thỏa mãn $\\left\\{\\begin{array}{l}u_1=' + u1 + '\\\\ q=' + qT + '\\end{array}\\right.$. Tính tổng của $' + n + '$ số hạng đầu tiên.', $(String(Sn)), sai, giai);
+    };
+  }
+  them11('I.3', 'Cấp số nhân – tổng n số hạng đầu',
+    '<ul><li>Tổng $n$ số hạng đầu của cấp số nhân ($q\\ne1$): $S_n=\\dfrac{u_1\\left(1-q^n\\right)}{1-q}$.</li><li>Khi $q$ âm, đặt trong ngoặc: $(-2)^{12}=4096$, $(-3)^{8}=6561$.</li><li>Bấm máy cả phân số một lần, tránh làm tròn giữa chừng.</li></ul>',
+    'Hiểu', [30, 240], 1, [d3('phan'), d3('phan'), d3('am'), d3('am')]);
+
+  /* ---- Dạng 4. Mốt của mẫu số liệu ghép nhóm ---- */
+  var NGU_CANH_MOT = [
+    { dau: function (n) { return 'Cân nặng (tính bằng kg) của $' + n + '$ học sinh một trường được cho trong bảng sau:'; }, cot: 'Cân nặng (kg)', hang: 'Số học sinh', a: [36, 40, 44], h: 4, k: 5, f: [10, 200], tron: 2 },
+    { dau: function (n) { return 'Đo chiều dài (tính bằng cm) của $' + n + '$ con cá giống trong một bể nuôi, người ta thu được kết quả:'; }, cot: 'Chiều dài (cm)', hang: 'Số con', a: [10, 20, 30], h: 10, k: 5, f: [8, 100], tron: 2 },
+    { dau: function () { return 'Một nhà sách thống kê số tiền mỗi lần mua hàng của học sinh trong một tháng như sau:'; }, cot: 'Số tiền (nghìn đồng)', hang: 'Số lượt mua', a: [0, 20], h: 20, k: 4, f: [10, 60], tron: 1 },
+    { dau: function () { return 'Một nhóm khảo sát thống kê thời gian sử dụng điện thoại mỗi ngày của một số học sinh như sau:'; }, cot: 'Thời gian (phút)', hang: 'Số học sinh', a: [20, 40, 60], h: 20, k: 4, f: [8, 45], tron: 1 }];
+  function d4(ci) {
+    return function (r) {
+      var c = NGU_CANH_MOT[ci], a0 = r.chon(c.a), m = r.so(1, c.k - 2), f = [];
+      var fm = r.so(Math.round(c.f[1] * 0.6), c.f[1]);
+      for (var i = 0; i < c.k; i++) f.push(i === m ? fm : r.so(c.f[0], fm - 3));
+      if (f.filter(function (x) { return x >= fm; }).length > 1) K.lai();
+      var d1 = fm - f[m - 1], d2 = fm - f[m + 1], am = a0 + m * c.h, M = am + d1 / (d1 + d2) * c.h, n = f.reduce(function (s, x) { return s + x; }, 0);
+      if (K.satNguong(M, c.tron)) K.lai();
+      var bangHang = [[c.cot].concat(f.map(function (x, i) { return K.khoang(a0 + i * c.h, a0 + (i + 1) * c.h); })), [c.hang].concat(f.map(function (x) { return '$' + x + '$'; }))];
+      var giai = 'Nhóm chứa mốt là nhóm có tần số lớn nhất: $[' + am + ';' + (am + c.h) + ')$ với $n_{' + (m + 1) + '}=' + fm + '$, $n_{' + m + '}=' + f[m - 1] + '$, $n_{' + (m + 2) + '}=' + f[m + 1] + '$, $h=' + c.h + '$.<br>' +
+        '$M_o=a+\\dfrac{n_{' + (m + 1) + '}-n_{' + m + '}}{\\left(n_{' + (m + 1) + '}-n_{' + m + '}\\right)+\\left(n_{' + (m + 1) + '}-n_{' + (m + 2) + '}\\right)}\\cdot h=' + am + '+\\dfrac{' + fm + '-' + f[m - 1] + '}{(' + fm + '-' + f[m - 1] + ')+(' + fm + '-' + f[m + 1] + ')}\\cdot ' + c.h + '\\approx ' + K.so(M, c.tron) + '$.';
+      var de = c.dau(n) + K.bang(bangHang, 90), dung, sai;
+      if (c.tron === 2) {
+        de += 'Mốt của mẫu số liệu ghép nhóm trên ' + (ci === 0 ? 'là kết quả nào dưới đây? (làm tròn kết quả đến hàng phần trăm)' : 'là (làm tròn kết quả đến hàng phần trăm):');
+        var fmt = function (x) { var t = K.tron(x, 2); return $(Number.isInteger(t) ? String(t) : K.soCD(t, 2)); };
+        dung = fmt(M);
+        var ung = [am + c.h / 2, am + d2 / (d1 + d2) * c.h, am + d1 / fm * c.h, am + d1 / (d1 + d2 + fm) * c.h, M + c.h / 4].filter(function (x) { return Math.abs(x - M) > 0.05; });
+        sai = ung.map(fmt);
+      } else {
+        de += 'Mốt của mẫu số liệu ghép nhóm trên gần với giá trị nào nhất dưới đây?';
+        var t1 = K.tron(M, 1); dung = $(K.soCD(t1, 1));
+        var ung2 = [am + c.h / 2, am + d2 / (d1 + d2) * c.h, M - 1.8, M + 3.9, M + 2.3, M - 3.1].map(function (x) { return K.tron(x, 1); }).filter(function (x) { return Math.abs(x - t1) >= 0.6; });
+        var lay = []; ung2.forEach(function (x) { if (lay.every(function (y) { return Math.abs(y - x) >= 0.6; })) lay.push(x); });
+        sai = lay.map(function (x) { return $(K.soCD(x, 1)); });
+      }
+      return K.tn(r, de, dung, sai, giai);
+    };
+  }
+  var KT_MOT = '<ul><li>Tìm <b>nhóm chứa mốt</b>: nhóm có tần số lớn nhất $[a;a+h)$, tần số $n_m$; $n_{m-1}$, $n_{m+1}$ là tần số nhóm đứng trước và đứng sau.</li><li>$M_o=a+\\dfrac{n_m-n_{m-1}}{\\left(n_m-n_{m-1}\\right)+\\left(n_m-n_{m+1}\\right)}\\cdot h$.</li><li>$a$ là đầu mút trái của nhóm chứa mốt, $h$ là độ dài nhóm.</li></ul>';
+  them11('I.4', 'Mốt của mẫu số liệu ghép nhóm', KT_MOT, 'Hiểu', [40, 300], 1, [d4(0), d4(1), d4(2), d4(3)]);
+
+  /* ---- Dạng 5. Trung vị của mẫu số liệu cho bằng biểu đồ ---- */
+  var NGU_CANH_TV = [
+    { dau: function (n) { return 'Thời gian hoàn thành bài kiểm tra của $' + n + '$ học sinh được cho bằng biểu đồ sau:'; }, td: function (n) { return 'Thời gian hoàn thành bài kiểm tra của ' + n + ' học sinh'; }, x: 'Thời gian (phút)', y: 'Số học sinh', a: [15, 20, 25], h: 5, k: 4, f: [4, 24], chan: true, tronDe: false },
+    { dau: function (n) { return 'Khối lượng của $' + n + '$ quả dưa hấu trong một lô hàng được cho bằng biểu đồ sau:'; }, td: function (n) { return 'Khối lượng của ' + n + ' quả dưa hấu'; }, x: 'Khối lượng (kg)', y: 'Số quả', a: [1, 2], h: 1, k: 4, f: [8, 40], tronDe: true },
+    { dau: function () { return 'Một công ty bất động sản khảo sát khách hàng xem họ quan tâm đến căn hộ có diện tích bao nhiêu. Kết quả khảo sát được thể hiện ở biểu đồ sau:'; }, td: function () { return 'Diện tích căn hộ mà khách hàng quan tâm'; }, x: 'Diện tích (m²)', y: 'Số khách hàng', a: [30, 40, 50], h: 10, k: 5, f: [8, 100], tronDe: true },
+    { dau: function () { return 'Một siêu thị khảo sát khách hàng về số tiền dự định mua quà Tết. Kết quả khảo sát được thể hiện ở biểu đồ sau:'; }, td: function () { return 'Số tiền dự định mua quà Tết của khách hàng'; }, x: 'Số tiền (trăm nghìn đồng)', y: 'Số khách hàng', a: [2, 4], h: 2, k: 5, f: [6, 55], tronDe: true }];
+  function d5(ci) {
+    return function (r) {
+      var c = NGU_CANH_TV[ci], a0 = r.chon(c.a), f = [];
+      for (var i = 0; i < c.k; i++) f.push(r.so(c.f[0], c.f[1]));
+      var n = f.reduce(function (s, x) { return s + x; }, 0); if (n % 2) K.lai();
+      var cf = 0, j = -1; for (i = 0; i < c.k; i++) { if (cf < n / 2 && cf + f[i] > n / 2) { j = i; break; } cf += f[i]; }
+      if (j < 1 || j > c.k - 2) K.lai();
+      var aj = a0 + j * c.h, Me = aj + (n / 2 - cf) / f[j] * c.h;
+      if (!c.tronDe && Math.abs(Me * 100 - Math.round(Me * 100)) > 1e-9) K.lai();
+      if (c.tronDe && K.satNguong(Me, 2)) K.lai();
+      var fmt = function (x) { var t = K.tron(x, 2); return $(Number.isInteger(t) ? String(t) : K.soCD(t, 2)); };
+      var nhom = f.map(function (x, i) { return '[' + K.so(a0 + i * c.h) + ';' + K.so(a0 + (i + 1) * c.h) + ')'; });
+      var ung = [aj + c.h / 2, aj + (n / 2) / f[j] * c.h * 0.5, aj + (n / 2 - cf - f[j - 1]) / f[j] * c.h, aj + (n / 2 - cf) / n * c.h, aj - c.h + (n / 2 - cf + f[j - 1]) / f[j - 1] * c.h, aj + c.h - (n / 2 - cf) / f[j] * c.h]
+        .filter(function (x) { return x > a0 && Math.abs(x - Me) > 0.05; });
+      var giai = 'Cỡ mẫu $n=' + f.join('+') + '=' + n + '$, $\\dfrac{n}{2}=' + (n / 2) + '$.<br>Tần số tích luỹ: ' + f.map(function (x, i) { return '$' + f.slice(0, i + 1).reduce(function (s, y) { return s + y; }, 0) + '$'; }).join('; ') +
+        '. Nhóm chứa trung vị là $[' + K.so(aj) + ';' + K.so(aj + c.h) + ')$ (tần số tích luỹ vượt $' + (n / 2) + '$ đầu tiên).<br>' +
+        '$M_e=a+\\dfrac{\\dfrac{n}{2}-cf}{n_m}\\cdot h=' + K.so(aj) + '+\\dfrac{' + (n / 2) + '-' + cf + '}{' + f[j] + '}\\cdot ' + K.so(c.h) + (c.tronDe ? '\\approx ' : '=') + K.so(Me, 2) + '$.';
+      var de = c.dau(n) + K.bieuDoCot(c.td(n), c.x, c.y, nhom, f) + 'Trung vị của mẫu số liệu ghép nhóm ' + (ci === 2 ? 'trên ' : '') + 'là' + (c.tronDe ? ' (làm tròn kết quả đến hàng phần trăm):' : ':');
+      return K.tn(r, de, fmt(Me), ung.map(fmt), giai);
+    };
+  }
+  them11('I.5', 'Trung vị của mẫu số liệu cho bằng biểu đồ',
+    '<ul><li>Đọc tần số các nhóm trên biểu đồ, tính cỡ mẫu $n$ và $\\dfrac{n}{2}$.</li><li>Nhóm chứa trung vị $[a;a+h)$: nhóm đầu tiên có tần số tích luỹ vượt $\\dfrac{n}{2}$.</li><li>$M_e=a+\\dfrac{\\dfrac{n}{2}-cf}{n_m}\\cdot h$, với $cf$ là tổng tần số các nhóm <b>đứng trước</b> nhóm đó, $n_m$ là tần số nhóm đó.</li></ul>',
+    'Hiểu', [40, 300], 1, [d5(0), d5(1), d5(2), d5(3)]);
+
+  /* ---- Dạng 6. So sánh số trung bình của hai mẫu số liệu ghép nhóm ---- */
+  var NGU_CANH_TB = [
+    { dau: 'Người ta thống kê thời gian đi từ nhà đến trường (đơn vị: phút) của học sinh hai lớp như sau:', dl: 'Thời gian đến trường trung bình', cot: 'Thời gian', hang: 'Số học sinh', ten: [['11A', '11B'], ['11C', '11D'], ['11B', '11E']], lop: 'lớp ', a: 0, h: 10, k: 5, it: 'ngắn hơn', nhieu: 'nhiều hơn', dv: ' phút', f: [1, 16] },
+    { dau: 'Người ta thống kê thời gian sạc đầy pin (đơn vị: phút) của hai loại điện thoại X và Y như sau:', dl: 'Thời gian sạc trung bình', cot: 'Thời gian sạc', hang: 'Loại ', hangSau: ' (số máy)', ten: [['X', 'Y']], lop: 'loại ', a: 60, h: 10, k: 5, it: 'ngắn hơn', nhieu: 'nhiều hơn', dv: ' phút', f: [2, 16] },
+    { dau: 'Người ta thống kê điểm kiểm tra môn Toán của hai lớp như sau:', dl: 'Điểm trung bình', cot: 'Điểm', hang: 'Số học sinh', ten: [['11C', '11D'], ['11A', '11G'], ['11H', '11K']], lop: 'lớp ', a: 4, h: 1, k: 5, it: 'thấp hơn', nhieu: 'cao hơn', dv: ' điểm', f: [2, 16] },
+    { dau: 'Thống kê thời gian đọc sách (giờ/tuần) của học sinh hai lớp như sau:', dl: 'Thời gian đọc sách trung bình', cot: 'Thời gian', hang: 'Số học sinh', ten: [['11E', '11G'], ['11A', '11M'], ['11B', '11N']], lop: 'lớp ', a: 0, h: 2, k: 5, it: 'ít hơn', nhieu: 'nhiều hơn', dv: ' giờ', f: [2, 16] }];
+  function d6(ci) {
+    return function (r) {
+      var c = NGU_CANH_TB[ci], tn2 = r.chon(c.ten), X = tn2[0], Y = tn2[1], fx = [], fy = [], i;
+      var N = r.chon([50, 50, 25]), tren0 = N === 25 ? 9 : c.f[1];
+      fx = K.phanBo(r, c.k, N, c.f[0], tren0); fy = K.phanBo(r, c.k, N, c.f[0], tren0);
+      var giuaN = function (i) { return c.a + i * c.h + c.h / 2; };
+      var tb = function (f) { var n = 0, s = 0; f.forEach(function (x, i) { n += x; s += x * giuaN(i); }); return { n: n, s: s, m: s / n }; };
+      var TX = tb(fx), TY = tb(fy);
+      if (TX.n !== TY.n) K.lai();
+      [TX, TY].forEach(function (t) { if (Math.abs(t.m * 100 - Math.round(t.m * 100)) > 1e-9) K.lai(); });
+      var hieu = K.tron(TX.m - TY.m, 2); if (hieu < 0.3 * c.h || hieu > 1.2 * c.h) K.lai();
+      var nice = c.h === 1 ? 0.5 : 1;
+      var tren = function (m) { return Math.ceil((m + 0.15 * c.h) / nice) * nice; }, duoi = function (m) { return Math.floor((m - 0.15 * c.h) / nice) * nice; };
+      var lp = function (t) { return c.lop + t; }, D = c.dl;
+      // bốn loại khẳng định, mỗi loại có bản đúng và bản sai
+      var k1sai = K.tron(hieu + r.chon([-1, 1]) * r.chon([0.5, 1]) * c.h, 2); if (k1sai <= 0) k1sai = K.tron(hieu + c.h / 2, 2);
+      var mau = [
+        [D + ' của ' + lp(Y) + ' ' + c.it + ' ' + lp(X) + ' là $' + K.so(hieu) + '$' + c.dv + '.', D + ' của ' + lp(Y) + ' ' + c.it + ' ' + lp(X) + ' là $' + K.so(k1sai) + '$' + c.dv + '.'],
+        [D + ' của ' + lp(X) + ' là dưới $' + K.so(tren(TX.m)) + '$' + c.dv + '.', D + ' của ' + lp(X) + ' là dưới $' + K.so(duoi(TX.m)) + '$' + c.dv + '.'],
+        [D + ' của ' + lp(Y) + ' ' + c.it + ' ' + lp(X) + '.', D + ' của ' + lp(Y) + ' ' + c.nhieu + ' ' + lp(X) + '.'],
+        [D + ' của ' + lp(Y) + ' là dưới $' + K.so(tren(TY.m)) + '$' + c.dv + '.', D + ' của ' + lp(Y) + ' là dưới $' + K.so(duoi(TY.m)) + '$' + c.dv + '.']];
+      var t = r.so(0, 3), dung = mau[t][0], sai = mau.filter(function (x, i) { return i !== t; }).map(function (x) { return x[1]; });
+      var cot = function (f) { return f.map(function (x) { return '$' + x + '$'; }); };
+      var tieu = [c.cot].concat(fx.map(function (x, i) { return K.khoang(c.a + i * c.h, c.a + (i + 1) * c.h); }));
+      var bangH = ci === 1 ? [tieu, [c.hang + X + c.hangSau].concat(cot(fx)), [c.hang + Y + c.hangSau].concat(cot(fy))]
+        : [tieu, [c.hang + ' ' + lp(X)].concat(cot(fx)), [c.hang + ' ' + lp(Y)].concat(cot(fy))];
+      var tbTex = function (f, T) { return '\\dfrac{' + f.map(function (x, i) { return x + '\\cdot ' + K.so(giuaN(i)); }).join('+') + '}{' + T.n + '}=' + K.so(K.tron(T.m, 2)); };
+      var giai = 'Giá trị đại diện của các nhóm: ' + fx.map(function (x, i) { return '$' + K.so(giuaN(i)) + '$'; }).join('; ') + '.<br>' +
+        '$\\overline{x}_{' + X + '}=' + tbTex(fx, TX) + '$' + c.dv + '.<br>$\\overline{x}_{' + Y + '}=' + tbTex(fy, TY) + '$' + c.dv + '.<br>' +
+        'Hiệu: $' + K.so(K.tron(TX.m, 2)) + '-' + K.so(K.tron(TY.m, 2)) + '=' + K.so(hieu) + '$' + c.dv + '. So sánh với từng khẳng định, chỉ có khẳng định sau đúng: ' + dung;
+      return K.tn(r, c.dau + K.bang(bangH, 110) + 'Mệnh đề nào sau đây đúng?', dung, sai, giai);
+    };
+  }
+  them11('I.6', 'So sánh số trung bình của hai mẫu số liệu ghép nhóm',
+    '<ul><li>Giá trị đại diện của nhóm $[a;b)$ là $x=\\dfrac{a+b}{2}$ (điểm giữa).</li><li>Số trung bình: $\\overline{x}=\\dfrac{n_1x_1+n_2x_2+\\dots+n_kx_k}{n}$, với $n$ là cỡ mẫu.</li><li>Tính riêng từng lớp (từng loại), rồi so sánh hai số trung bình và tính hiệu để kiểm tra từng khẳng định.</li></ul>',
+    'Vận dụng', [60, 420], 1, [d6(0), d6(1), d6(2), d6(3)]);
+})();
+(function () {
+  var L = OTL, K = L11, $ = K.$;
+  /* ---- Dạng 7. Giới hạn của dãy số ---- */
+  function d7(kieu) {
+    return function (r) {
+      var bac = kieu === 'b2' ? 2 : 3, a = r.soKhac0(-5, 9), b = r.so(2, 9);
+      if (kieu === 'b3am') a = -r.so(2, 7); else a = r.so(2, 9);
+      if (Math.abs(a) === b || L.ucln(Math.abs(a), b) !== 1 && r.tung()) K.lai();
+      if (Math.abs(a) === b) K.lai();
+      var tu, mau, c1 = r.soKhac0(-6, 6), c0 = r.soKhac0(-5, 9), e1 = r.soKhac0(-6, 6), e0 = r.soKhac0(-8, 9);
+      if (kieu === 'b3') { tu = K.daThuc([a, 0, c1, c0], 'n'); mau = K.daThuc([b, e1, r.soKhac0(-5, 5), 0], 'n'); }
+      else if (kieu === 'b3am') { var t2 = K.daThuc([a, 0, 0, 0], 'n'); tu = K.daThuc([c1, 0, 0], 'n') + (a < 0 ? '' : '+') + t2 + (c0 < 0 ? '' : '+') + c0; mau = K.daThuc([b, e1, 0, e0], 'n'); }
+      else { tu = K.daThuc([a, c1, c0], 'n'); mau = K.daThuc([b, 0, e0], 'n'); }
+      var dung = L.ps(a, b), cs = kieu === 'b3am' ? L.ps(c1, b) : kieu === 'b3' ? L.ps(c1, e1) : L.ps(c1, e0);
+      var sai = [L.ps(b, a), cs, '+\\infty', '0', L.ps(c0, kieu === 'b2' ? e0 : b), '1'].map($);
+      var ten = kieu === 'b3' ? 'A' : 'I', vao = kieu === 'b3' ? 'Hãy cho biết' : kieu === 'b3am' ? 'Tìm' : 'Kết quả';
+      var giai = 'Chia cả tử và mẫu cho $n^{' + bac + '}$ (luỹ thừa bậc cao nhất của mẫu):<br>$' + ten + '=\\lim\\limits_{n\\to+\\infty}\\dfrac{' + a + (bac === 3 ? (kieu === 'b3am' ? '+\\dfrac{' + c1 + '}{n}' : '') : '') + '+\\dots}{' + b + '+\\dots}=' + dung + '$ (các số hạng còn lại dạng $\\dfrac{c}{n^k}$ dần về $0$).<br>Nhận xét: tử và mẫu cùng bậc thì giới hạn bằng <b>tỉ số hai hệ số của luỹ thừa bậc cao nhất</b>.';
+      var de = vao + ' $' + ten + '=\\lim\\limits_{n\\to+\\infty}\\dfrac{' + tu + '}{' + mau + '}$' + (kieu === 'b2' ? ' là:' : '.');
+      return K.tn(r, de, $(dung), sai, giai);
+    };
+  }
+  them11('I.7', 'Giới hạn của dãy số',
+    '<ul><li>Với dãy dạng phân thức: chia cả tử và mẫu cho $n^k$, $k$ là bậc cao nhất của mẫu.</li><li>$\\lim\\dfrac{c}{n^k}=0$ ($k>0$).</li><li>Tử và mẫu cùng bậc: giới hạn bằng $\\dfrac{\\text{hệ số bậc cao nhất của tử}}{\\text{hệ số bậc cao nhất của mẫu}}$. Chú ý số hạng bậc cao nhất có thể không đứng đầu, ví dụ $5n^2-4n^3$ có hệ số bậc cao nhất là $-4$.</li></ul>',
+    'Biết', [15, 150], 1, [d7('b3'), d7('b3am'), d7('b2'), d7('b2')]);
+
+  /* ---- Dạng 8. Giới hạn của hàm số dạng 0/0 ---- */
+  function d8(kieu) {
+    return function (r) {
+      var p, q, x0T, tuF, mauF, Ltu, Lmau, x0;
+      if (kieu === 'phan') { // x0 = -q/p
+        p = r.chon([2, 3]); q = r.chon([-1, 1]) * r.so(1, p === 2 ? 1 : 2); if (L.ucln(p, Math.abs(q)) !== 1) K.lai();
+        var rr = r.so(1, 4), s = r.soKhac0(-4, 4), t = p, u = -q; // mẫu = (px+q)(px-q)
+        if (r.tung()) { t = r.so(1, 3); u = r.soKhac0(-3, 3); }
+        tuF = [p, q, rr, s]; mauF = [p, q, t, u];
+        Ltu = s * p - rr * q; Lmau = u * p - t * q; x0T = L.ps(-q, p); x0 = -q / p;
+      } else {
+        x0 = r.soKhac0(-5, 5); var s2 = r.soKhac0(-5, 5), t2 = kieu === 'ba' ? 3 : 1, u2 = kieu === 'ba' ? r.soKhac0(-4, 4) : x0;
+        tuF = [1, -x0, 1, s2]; mauF = [1, -x0, t2, u2];
+        Ltu = x0 + s2; Lmau = t2 * x0 + u2; x0T = String(x0);
+        if (kieu === 'ba' && u2 === -3 * x0) K.lai();
+        p = 1;
+      }
+      if (Ltu === 0 || Lmau === 0) K.lai();
+      var tu = K.nhan([tuF[0], tuF[1]], [tuF[2], tuF[3]]), mau = K.nhan([mauF[0], mauF[1]], [mauF[2], mauF[3]]);
+      if (tu[1] === 0 && mau[1] === 0 && r.tung()) K.lai();
+      var Lv = L.ps(Ltu, Lmau);
+      var sai = ['L=' + L.ps(-Ltu, Lmau), 'L=-\\infty', 'L=0', 'L=' + L.ps(tu[0], mau[0]), 'L=+\\infty', 'L=' + L.ps(Ltu + 2 * Lmau, Lmau)].map($);
+      var f1 = K.ngoacBN(tuF[0], tuF[1]), f2 = K.ngoacBN(tuF[2], tuF[3]), g2 = K.ngoacBN(mauF[2], mauF[3]);
+      var thay = function (a, b) { return a === 1 ? (x0 < 0 && kieu !== 'phan' ? '(' + x0T + ')' : x0T) : a + '\\cdot\\left(' + x0T + '\\right)'; };
+      var giai = 'Thay $x=' + x0T + '$ thì tử và mẫu đều bằng $0$ (dạng $\\dfrac00$), nên phân tích cả tử và mẫu có nhân tử chung $' + f1 + '$:<br>' +
+        '$L=\\lim\\limits_{x\\to ' + x0T + '}\\dfrac{' + f1 + f2 + '}{' + f1 + g2 + '}=\\lim\\limits_{x\\to ' + x0T + '}\\dfrac{' + K.daThuc([tuF[2], tuF[3]]) + '}{' + K.daThuc([mauF[2], mauF[3]]) + '}=' + (kieu === 'phan' ? '\\dfrac{' + L.ps(Ltu, p) + '}{' + L.ps(Lmau, p) + '}' : '\\dfrac{' + Ltu + '}{' + Lmau + '}') + '=' + Lv + '$.';
+      var de = (kieu === 'ba' ? 'Tính giới hạn' : 'Tính') + ' $L=\\lim\\limits_{x\\to ' + x0T + '}\\dfrac{' + K.daThuc(tu) + '}{' + K.daThuc(mau) + '}$.';
+      return K.tn(r, de, $('L=' + Lv), sai, giai);
+    };
+  }
+  them11('I.8', 'Giới hạn của hàm số dạng 0/0',
+    '<ul><li>Thay $x=x_0$ thấy tử và mẫu đều bằng $0$: dạng $\\dfrac00$.</li><li>Phân tích tử và mẫu thành nhân tử, cả hai đều có nhân tử $(x-x_0)$; rút gọn rồi thay $x=x_0$.</li><li>$ax^2+bx+c=a(x-x_1)(x-x_2)$ với $x_1$, $x_2$ là nghiệm. Hằng đẳng thức $x^2-a^2=(x-a)(x+a)$.</li></ul>',
+    'Hiểu', [30, 240], 1, [d8('phan'), d8('ba'), d8('mot'), d8('mot')]);
+
+  /* ---- Dạng 9. Tìm tham số để hàm số liên tục tại một điểm ---- */
+  function d9(kieu) {
+    return function (r) {
+      var de, dung, sai, giai, x0T;
+      if (kieu === 'phan') { // f = (px - q)/((px - q)(tx + u)), f(x0) = k.a
+        var p = r.chon([2, 3]), q = r.chon([1, 1, 2]); if (L.ucln(p, q) !== 1) K.lai();
+        var t = r.so(1, 4), u = r.soKhac0(-3, 4), k = r.so(2, 5), mau = K.nhan([p, -q], [t, u]);
+        var Lt = p, Lm = t * q + u * p; if (Lm === 0) K.lai(); // L = p/(tq + up)
+        x0T = L.ps(q, p);
+        dung = L.ps(Lt, Lm * k);
+        sai = [L.ps(Lt, Lm), L.ps(Lt * k, Lm), L.ps(-Lt, Lm * k), L.ps(Lm, Lt * k), L.ps(Lt, (Lm + p) * k)];
+        de = 'Cho hàm số $f(x)=\\left\\{\\begin{array}{ll}\\dfrac{' + K.daThuc([p, -q]) + '}{' + K.daThuc(mau) + '} & \\text{khi } x\\ne ' + x0T + '\\\\ ' + k + 'a & \\text{khi } x=' + x0T + '\\end{array}\\right.$. Giá trị nào của $a$ thì hàm số liên tục tại $x_0=' + x0T + '$?';
+        giai = '$\\lim\\limits_{x\\to ' + x0T + '}f(x)=\\lim\\limits_{x\\to ' + x0T + '}\\dfrac{' + K.ngoacBN(p, -q) + '}{' + K.ngoacBN(p, -q) + K.ngoacBN(t, u) + '}=\\lim\\limits_{x\\to ' + x0T + '}\\dfrac{1}{' + K.daThuc([t, u]) + '}=' + L.ps(Lt, Lm) + '$.<br>' +
+          'Hàm số liên tục tại $x_0=' + x0T + '\\Leftrightarrow \\lim\\limits_{x\\to ' + x0T + '}f(x)=f\\left(' + x0T + '\\right)\\Leftrightarrow ' + k + 'a=' + L.ps(Lt, Lm) + '\\Leftrightarrow a=' + dung + '$.';
+        return K.tn(r, de, $(dung), sai.map($), giai);
+      }
+      var x0 = r.soKhac0(-4, 5), x1 = r.soKhac0(-6, 6); if (x1 === x0) K.lai();
+      var tu = K.nhan([1, -x0], [1, -x1]), Lv = x0 - x1, c = r.so(1, 6), bien = kieu === 'm' ? 'm' : 'a', tru = kieu === 'm' || r.tung();
+      var aV = tru ? c - Lv : Lv - c; // c - a = L hoặc c + a = L
+      dung = String(aV);
+      sai = [String(-aV), String(Lv), String(c + Lv), String(-(c + Lv)), String(aV + 2)].filter(function (x) { return x !== dung; });
+      var vp = c + (tru ? '-' : '+') + bien;
+      de = 'Cho hàm số $f(x)=\\left\\{\\begin{array}{ll}\\dfrac{' + K.daThuc(tu) + '}{' + K.daThuc([1, -x0]) + '} & \\text{khi } x\\ne ' + x0 + '\\\\ ' + vp + ' & \\text{khi } x=' + x0 + '\\end{array}\\right.$. ' +
+        (kieu === 'm' ? 'Giá trị của $m$ để hàm số $f(x)$ liên tục tại $x=' + x0 + '$ là' : 'Giá trị nào của $a$ thì hàm số liên tục tại $x_0=' + x0 + '$?');
+      giai = '$\\lim\\limits_{x\\to ' + x0 + '}f(x)=\\lim\\limits_{x\\to ' + x0 + '}\\dfrac{' + K.ngoacBN(1, -x0) + K.ngoacBN(1, -x1) + '}{' + K.daThuc([1, -x0]) + '}=\\lim\\limits_{x\\to ' + x0 + '}' + K.ngoacBN(1, -x1) + '=' + Lv + '$; $f(' + x0 + ')=' + vp + '$.<br>' +
+        'Hàm số liên tục tại $x=' + x0 + '\\Leftrightarrow ' + vp + '=' + Lv + '\\Leftrightarrow ' + bien + '=' + aV + '$.';
+      return K.tn(r, de, $(kieu === 'm' ? 'm=' + dung : dung), sai.map(function (x) { return $(kieu === 'm' ? 'm=' + x : x); }), giai);
+    };
+  }
+  them11('I.9', 'Tìm tham số để hàm số liên tục tại một điểm',
+    '<ul><li>Hàm số $f$ liên tục tại $x_0\\Leftrightarrow \\lim\\limits_{x\\to x_0}f(x)=f(x_0)$.</li><li>Tính giới hạn bằng cách phân tích tử thành nhân tử, rút gọn nhân tử $(x-x_0)$ (dạng $\\dfrac00$), rồi thay $x=x_0$.</li><li>Cho giới hạn bằng giá trị $f(x_0)$ (biểu thức chứa tham số) và giải tìm tham số.</li></ul>',
+    'Hiểu', [30, 240], 1, [d9('phan'), d9('m'), d9('a'), d9('a')]);
+
+  /* ---------- tiện ích hình học không gian ---------- */
+  var DAY = [['A', 'B', 'C', 'D'], ['A', 'B', 'C', 'D'], ['A', 'B', 'C', 'D'], ['M', 'N', 'P', 'Q']];
+  var DIEM = ['M', 'N', 'P', 'Q', 'E', 'F', 'G', 'H', 'I', 'K'];
+  function tenMp(ds, thuTu) { // sắp tên mặt phẳng: S trước, rồi theo thứ tự đáy
+    return '(' + ds.slice().sort(function (a, b) { return thuTu.indexOf(a) - thuTu.indexOf(b); }).join('') + ')';
+  }
+  function canh(a, b, thuTu) { return thuTu.indexOf(a) < thuTu.indexOf(b) ? a + b : b + a; }
+  function layDiem(r, k, tranh) { return r.tron(DIEM.filter(function (x) { return tranh.indexOf(x) < 0; })).slice(0, k); }
+  var SS = '/\\!/';
+
+  /* ---- Dạng 10. Giao tuyến của hai mặt phẳng chứa hai đường thẳng song song ---- */
+  function d10(kieu) {
+    return function (r) {
+      var V = kieu === 'mnpq' ? DAY[3] : r.chon(DAY.slice(0, 3)), TT = ['S'].concat(V), day, cap; // cap: [[X, Y], [Z, W]] với XY // ZW
+      var i0;
+      if (kieu === 'thang1') { day = 'hình thang $(' + V[0] + V[1] + SS + V[2] + V[3] + ')$'; i0 = r.tung() ? 0 : 2; }
+      else if (kieu === 'thang2') { day = 'hình thang $(' + V[0] + V[3] + SS + V[1] + V[2] + ')$'; i0 = r.tung() ? 1 : 3; }
+      else { day = kieu === 'vuong' ? '<b>hình vuông</b>' : 'hình bình hành'; i0 = r.so(0, 3); }
+      var X = V[i0], Y = V[(i0 + 1) % 4], Z = V[(i0 + 2) % 4], W = V[(i0 + 3) % 4]; // XY // ZW (cạnh đối)
+      var K1 = layDiem(r, 2, V), P = K1[0], Q = K1[1];
+      var tren = r.tung() ? X : Y, khac = tren === X ? Y : X; // điểm P trên cạnh S-tren
+      var trungDiem = kieu !== 'hbh';
+      var ke = canh(Y, Z, TT), ke2 = canh(W, X, TT), XY = canh(X, Y, TT), ZW = canh(Z, W, TT);
+      var mp1 = tenMp([P, Z, W], [P].concat(V)), mp2 = tenMp(['S', X, Y], TT);
+      var de = 'Cho hình chóp $S.' + V.join('') + '$ có đáy ' + (kieu.indexOf('thang') === 0 ? 'là ' : '$' + V.join('') + '$ là ') + day + '. Gọi $' + P + '$ là ' + (trungDiem ? 'trung điểm của ' + (kieu === 'vuong' ? 'cạnh bên ' : '') : 'một điểm nằm trên cạnh ') + '$S' + tren + '$. Giao tuyến của hai mặt phẳng $' + mp1 + '$ và $' + mp2 + '$ là' + (kieu.indexOf('thang') === 0 ? ':' : '');
+      var dung, sai;
+      if (kieu === 'hbh' || kieu === 'mnpq') {
+        dung = '$' + P + Q + '$ với $' + Q + '\\in S' + khac + '$, $' + P + Q + SS + XY + '$';
+        sai = ['$' + P + Q + '$ với $' + Q + '\\in S' + (tren === X ? W : Z) + '$, $' + P + Q + SS + (tren === X ? ke2 : ke) + '$', '$Sx$ với $Sx' + SS + (tren === X ? ke : ke2) + '$', '$' + P + 'O$ với $O=' + canh(V[0], V[2], TT) + '\\cap ' + canh(V[1], V[3], TT) + '$', '$S' + P + '$'];
+      } else {
+        var dt = kieu === 'vuong' ? 'đường thẳng' : 'Đường thẳng';
+        dung = dt + ' đi qua ' + (kieu === 'vuong' ? '' : 'điểm ') + '$' + P + '$ và song song với $' + XY + '$';
+        sai = [dt + ' đi qua ' + (kieu === 'vuong' ? '' : 'điểm ') + '$S$ và song song với $' + (r.tung() ? ke : ke2) + '$', dt + ' đi qua ' + (kieu === 'vuong' ? '' : 'điểm ') + '$S$ và song song với $' + ZW + '$', dt + ' đi qua ' + (kieu === 'vuong' ? '' : 'điểm ') + '$' + P + '$ và song song với $' + (tren === X ? ke2 : ke) + '$'];
+        if (kieu === 'vuong') sai[1] = 'đường thẳng $S' + P + '$';
+      }
+      var giai = '$' + P + '$ là điểm chung của $' + mp1 + '$ và $' + mp2 + '$ (vì $' + P + '\\in S' + tren + '$).<br>' +
+        'Hai mặt phẳng lần lượt chứa hai đường thẳng song song $' + ZW + '$ và $' + XY + '$ (' + (kieu.indexOf('thang') === 0 ? 'hai đáy của hình thang' : 'hai cạnh đối của ' + (kieu === 'vuong' ? 'hình vuông' : 'hình bình hành')) + ').<br>' +
+        'Nên giao tuyến là đường thẳng đi qua $' + P + '$ và song song với $' + XY + '$ (cắt $S' + khac + '$ tại $' + Q + '$).';
+      return K.tn(r, de, dung, sai, giai);
+    };
+  }
+  them11('I.10', 'Giao tuyến của hai mặt phẳng chứa hai đường thẳng song song',
+    '<ul><li>Hai mặt phẳng phân biệt lần lượt chứa hai đường thẳng song song thì giao tuyến của chúng (nếu có) <b>song song</b> với hai đường thẳng đó (hoặc trùng với một trong hai).</li><li>Cách làm: (1) tìm <b>một điểm chung</b> của hai mặt phẳng; (2) tìm trong mỗi mặt phẳng một đường thẳng, hai đường đó song song; (3) giao tuyến đi qua điểm chung và song song với hai đường đó.</li><li>Hình bình hành, hình vuông: các cạnh đối song song. Hình thang: hai đáy song song.</li></ul>',
+    'Hiểu', [20, 180], 1, [d10('hbh'), d10('vuong'), d10('thang1'), d10('thang2')]);
+
+  /* ---- Dạng 11. Đường thẳng song song với mặt phẳng ---- */
+  function d11(kieu) {
+    return function (r) {
+      var de, dung, sai, giai, P, Q;
+      if (kieu === 'chop4') {
+        var V = r.chon(DAY), TT = ['S'].concat(V), i = r.so(0, 3), O = V[i], X = V[(i + 1) % 4], Y = V[(i + 3) % 4], W = V[(i + 2) % 4];
+        var dd = layDiem(r, 2, V); P = dd[0]; Q = dd[1];
+        var e1 = canh(O, X, TT), e2 = canh(O, Y, TT);
+        de = 'Cho hình chóp $S.' + V.join('') + '$ có đáy $' + V.join('') + '$ là ' + r.chon(['hình bình hành', 'hình bình hành', 'hình chữ nhật', 'hình thoi']) + '. Gọi $' + P + '$ và $' + Q + '$ lần lượt là trung điểm của $' + e1 + '$ và $' + e2 + '$. Khẳng định nào sau đây <b>đúng</b>?';
+        dung = '$' + P + Q + SS + tenMp(['S', X, Y], TT) + '$';
+        sai = [['S', O, X], ['S', O, Y], ['S', O, W]].map(function (m) { return '$' + P + Q + SS + tenMp(m, TT) + '$'; });
+        giai = '$' + P + Q + '$ là đường trung bình của tam giác $' + O + X + Y + '$ nên $' + P + Q + SS + canh(X, Y, TT) + '$.<br>Mà $' + canh(X, Y, TT) + '\\subset ' + tenMp(['S', X, Y], TT) + '$ và $' + P + Q + '\\not\\subset ' + tenMp(['S', X, Y], TT) + '$ nên $' + P + Q + SS + tenMp(['S', X, Y], TT) + '$.<br>' +
+          'Các mặt phẳng còn lại đều chứa điểm $' + P + '$ hoặc điểm $' + Q + '$ (hoặc cắt $' + P + Q + '$) nên không song song.';
+        return K.tn(r, de, dung, sai, giai);
+      }
+      if (kieu === 'tudien1' || kieu === 'tudien2') {
+        var T = ['A', 'B', 'C', 'D'], o = r.tron(T), V0 = o[0], X1 = o[1], Y1 = o[2], W1 = o[3], d2 = layDiem(r, 2, T); P = d2[0]; Q = d2[1];
+        var c1 = V0 + X1, c2 = V0 + Y1; // viết đỉnh chung trước như file (CA, CB) hoặc theo thứ tự chữ cái
+        if (kieu === 'tudien1') { c1 = canh(V0, X1, T); c2 = canh(V0, Y1, T); }
+        de = 'Cho ' + (kieu === 'tudien1' ? '<b>tứ diện</b>' : 'tứ diện') + ' $ABCD$. Gọi $' + P + '$, $' + Q + '$ lần lượt là trung điểm của $' + c1 + '$ và $' + c2 + '$. ';
+        var XY = canh(X1, Y1, T);
+        if (kieu === 'tudien1') {
+          de += 'Mặt phẳng nào sau đây song song với đường thẳng $' + P + Q + '$?';
+          dung = '$' + tenMp([W1, X1, Y1], T) + '$';
+          sai = ['$' + tenMp([V0, X1, W1], T) + '$', '$' + tenMp([V0, Y1, W1], T) + '$', '$(' + W1 + P + Q + ')$', '$' + tenMp([V0, X1, Y1], T) + '$'];
+        } else {
+          de += 'Khẳng định nào sau đây <b>đúng</b>?';
+          dung = '$' + XY + SS + '(' + W1 + P + Q + ')$';
+          sai = ['$' + canh(V0, W1, T) + SS + '(' + X1 + P + Q + ')$', '$' + canh(V0, X1, T) + SS + '(' + W1 + P + Q + ')$', '$' + canh(Y1, W1, T) + SS + '(' + X1 + P + Q + ')$'];
+        }
+        giai = '$' + P + Q + '$ là đường trung bình của tam giác $' + V0 + X1 + Y1 + '$ nên $' + P + Q + SS + XY + '$.<br>' +
+          (kieu === 'tudien1' ? 'Mà $' + XY + '\\subset ' + tenMp([W1, X1, Y1], T) + '$ và $' + P + Q + '\\not\\subset ' + tenMp([W1, X1, Y1], T) + '$ nên $' + P + Q + SS + tenMp([W1, X1, Y1], T) + '$.'
+            : 'Mà $' + P + Q + '\\subset (' + W1 + P + Q + ')$ và $' + XY + '\\not\\subset (' + W1 + P + Q + ')$ nên $' + XY + SS + '(' + W1 + P + Q + ')$.') +
+          '<br>Các phương án khác: đường thẳng hoặc mặt phẳng có điểm chung với nhau nên không song song.';
+        return K.tn(r, de, dung, sai, giai);
+      }
+      // chóp tam giác
+      var T3 = ['A', 'B', 'C'], TT3 = ['S', 'A', 'B', 'C'], o3 = r.tron(T3), V3 = o3[0], X3 = o3[1], Y3 = o3[2], d3 = layDiem(r, 2, T3); P = d3[0]; Q = d3[1];
+      if (T3.indexOf(X3) > T3.indexOf(Y3)) { var tg = X3; X3 = Y3; Y3 = tg; }
+      de = 'Cho hình chóp tam giác $S.ABC$. Gọi $' + P + '$ và $' + Q + '$ lần lượt là trung điểm của $' + V3 + X3 + '$ và $' + V3 + Y3 + '$. Khẳng định nào sau đây đúng?';
+      var XY3 = canh(X3, Y3, T3);
+      dung = '$' + XY3 + SS + '(S' + P + Q + ')$';
+      sai = ['$' + XY3 + SS + tenMp(['S', V3, Y3], TT3).replace(Y3, Q).replace(/\((S)(\w)(\w)\)/, function (m, a, b, c) { return '(' + a + V3 + Q + ')'; }) + '$', '$S' + P + SS + XY3 + '$', '$' + P + Q + SS + tenMp(['S', V3, X3], TT3) + '$'];
+      sai[0] = '$' + XY3 + SS + '(S' + V3 + Q + ')$';
+      giai = '$' + P + Q + '$ là đường trung bình của tam giác $' + V3 + X3 + Y3 + '$ nên $' + P + Q + SS + XY3 + '$. Mà $' + P + Q + '\\subset (S' + P + Q + ')$, $' + XY3 + '\\not\\subset (S' + P + Q + ')$ nên $' + XY3 + SS + '(S' + P + Q + ')$.<br>' +
+        '$(S' + V3 + Q + ')$ chứa điểm $' + Y3 + '$ của $' + XY3 + '$; $S' + P + '$ và $' + XY3 + '$ chéo nhau; $' + P + '\\in ' + tenMp(['S', V3, X3], TT3) + '$ nên các phương án đó sai.';
+      return K.tn(r, de, dung, sai, giai);
+    };
+  }
+  them11('I.11', 'Đường thẳng song song với mặt phẳng',
+    '<ul><li>Nếu đường thẳng $d$ không nằm trong mặt phẳng $(P)$ và $d$ song song với một đường thẳng $d\'$ nằm trong $(P)$ thì $d' + SS + '(P)$.</li><li>Đường trung bình: $M$, $N$ là trung điểm hai cạnh của một tam giác thì $MN$ song song với cạnh thứ ba.</li><li>Loại ngay các phương án mà đường thẳng và mặt phẳng có điểm chung.</li></ul>',
+    'Hiểu', [20, 180], 1, [d11('chop4'), d11('tudien1'), d11('chop3'), d11('tudien2')]);
+
+  /* ---- Dạng 12. Hai mặt phẳng song song ---- */
+  function d12(kieu) {
+    return function (r) {
+      var V = kieu === 'mnpq' ? DAY[3] : r.chon(DAY), TT = ['S'].concat(V), i = r.so(0, 3), O = V[i], X = V[(i + 1) % 4], W = V[(i + 2) % 4], Y = V[(i + 3) % 4];
+      if (r.tung()) { var t = X; X = Y; Y = t; }
+      var hinh = kieu === 'thoi' ? 'hình thoi' : kieu === 'hbh3' ? '<b>hình bình hành</b>' : r.chon(['hình bình hành', 'hình bình hành', 'hình vuông', 'hình chữ nhật']);
+      var bon = [[X, W], [W, Y], [Y, O], [O, X]].map(function (c) { return tenMp(['S', c[0], c[1]], TT); }), de, dung, sai, giai;
+      if (kieu === 'hbh3') {
+        var dd = layDiem(r, 3, V.concat(['O'])), E = dd[0], F = dd[1], G = dd[2];
+        de = 'Cho hình chóp $S.' + V.join('') + '$ có đáy $' + V.join('') + '$ là ' + hinh + '. Gọi $' + E + '$, $' + F + '$, $' + G + '$ lần lượt là trung điểm các cạnh $' + canh(O, X, TT) + '$, $' + canh(O, Y, TT) + '$, $S' + O + '$. Chọn khẳng định đúng trong các khẳng định dưới đây.';
+        dung = '$(' + E + F + G + ')' + SS + tenMp(['S', X, Y], TT) + '$';
+        sai = bon.map(function (m) { return '$(' + E + F + G + ')' + SS + m + '$'; });
+        giai = '$' + E + F + '$ là đường trung bình của tam giác $' + O + X + Y + '$ nên $' + E + F + SS + canh(X, Y, TT) + '$.<br>$' + E + G + '$ là đường trung bình của tam giác $S' + O + X + '$ nên $' + E + G + SS + 'S' + X + '$.<br>' +
+          'Mặt phẳng $(' + E + F + G + ')$ chứa hai đường thẳng cắt nhau $' + E + F + '$, $' + E + G + '$ lần lượt song song với $' + canh(X, Y, TT) + '$, $S' + X + '$ nằm trong $' + tenMp(['S', X, Y], TT) + '$ nên $(' + E + F + G + ')' + SS + tenMp(['S', X, Y], TT) + '$.';
+        return K.tn(r, de, dung, sai, giai);
+      }
+      var d2 = layDiem(r, 2, V.concat(['O'])), P = d2[0], Q = d2[1];
+      de = 'Cho hình chóp $S.' + V.join('') + '$ có đáy $' + V.join('') + '$ là ' + hinh + ' tâm $O$. Gọi $' + P + '$, $' + Q + '$ lần lượt là trung điểm của $S' + O + '$, $' + canh(O, X, TT) + '$. Mặt phẳng $(O' + P + Q + ')$ song song với mặt phẳng nào sau đây?';
+      var mpD = tenMp(['S', X, W], TT);
+      dung = '$' + mpD + '$';
+      sai = bon.filter(function (m) { return m !== mpD; }).concat([tenMp(['S', O, W], TT)]).map(function (m) { return '$' + m + '$'; });
+      giai = '$O$ là trung điểm của $' + canh(O, W, TT) + '$ (tâm hình ' + (kieu === 'thoi' ? 'thoi' : 'bình hành') + '), $' + Q + '$ là trung điểm của $' + canh(O, X, TT) + '$ nên $O' + Q + SS + canh(X, W, TT) + '$ (đường trung bình tam giác $' + O + X + W + '$).<br>' +
+        '$' + P + Q + '$ là đường trung bình của tam giác $S' + O + X + '$ nên $' + P + Q + SS + 'S' + X + '$.<br>Vậy $(O' + P + Q + ')$ chứa hai đường thẳng cắt nhau lần lượt song song với $' + canh(X, W, TT) + '$ và $S' + X + '$ nên $(O' + P + Q + ')' + SS + mpD + '$.';
+      return K.tn(r, de, dung, sai, giai);
+    };
+  }
+  them11('I.12', 'Hai mặt phẳng song song',
+    '<ul><li>Nếu mặt phẳng $(P)$ chứa <b>hai đường thẳng cắt nhau</b> cùng song song với mặt phẳng $(Q)$ thì $(P)' + SS + '(Q)$.</li><li>Dùng đường trung bình của tam giác để có các cặp đường thẳng song song.</li><li>Tâm $O$ của hình bình hành (hình thoi, hình vuông) là trung điểm của hai đường chéo.</li></ul>',
+    'Hiểu', [25, 180], 1, [d12('mnpq'), d12('hbh3'), d12('hbh'), d12('thoi')]);
+})();
+/* ======================= PHẦN II ======================= */
+(function () {
+  var L = OTL, K = L11, $ = K.$, SS = '/\\!/';
+  /* ---- Dạng 1. Hàm số lượng giác và phương trình lượng giác ---- */
+  function bieuCan(B, c, rr) { // B + c*sqrt(rr)
+    var t = (Math.abs(c) === 1 ? '' : Math.abs(c)) + '\\sqrt{' + rr + '}';
+    if (B === 0) return (c < 0 ? '-' : '') + t;
+    return B > 0 ? B + (c < 0 ? '-' : '+') + t : (c < 0 ? '-' : '') + t + (B < 0 ? '' : '+') + B;
+  }
+  function demNghiem(goc, per, a, b, moTrai, moPhai) { // số nghiệm x = goc + k*per (phần mười hai của pi) trong khoảng/đoạn
+    var ds = [];
+    goc.forEach(function (g) { for (var k = -12; k <= 12; k++) { var x = g + k * per; var trong = (moTrai ? x > a : x >= a) && (moPhai ? x < b : x <= b); if (trong && ds.indexOf(x) < 0) ds.push(x); } });
+    return ds.sort(function (p, q) { return p - q; });
+  }
+  function ds1(kieu) { // 's1','s2' (sin), 'c1','c2' (cos)
+    return function (r) {
+      var sin = kieu.charAt(0) === 's', A = r.chon([2, 4, 6]), B = r.soKhac0(-4, 4), ph = r.chon([2, -2, 3, 4, -4, 3]);
+      if (kieu === 's1' || kieu === 'c2') B = Math.abs(B); else if (r.tung()) B = -Math.abs(B);
+      var tg = sin ? K.sinK : K.cosK, f = function (x) { return 'f\\left(' + x + '\\right)'; };
+      var ham = 'f(x)=' + A + '\\' + (sin ? 'sin' : 'cos') + '\\left(x' + K.cong(ph) + '\\right)' + (B < 0 ? B : '+' + B);
+      // a) giá trị tại x0
+      var x0s = []; for (var x = -10; x <= 10; x++) { var v = tg(x + ph); if (v && v[2] > 1 && x !== 0) x0s.push(x); }
+      var x0 = r.chon(x0s), v0 = tg(x0 + ph), c0 = A * v0[0] / v0[1];
+      var dungA = bieuCan(B, c0, v0[2]), saiA = bieuCan(B, -c0, v0[2]);
+      var cauA = kieu.charAt(1) === '1' && sin ? function (g) { return 'Giá trị của hàm số $f(x)$ tại $x=' + K.pi(x0) + '$ là $' + g + '$.'; } : function (g) { return '$' + f(K.pi(x0)) + '=' + g + '$.'; };
+      var giaiA = '$' + f(K.pi(x0)) + '=' + A + '\\' + (sin ? 'sin' : 'cos') + '\\left(' + K.pi(x0) + K.cong(ph) + '\\right)' + (B < 0 ? B : '+' + B) + '=' + A + '\\cdot ' + K.texGT(v0).replace(/^-(.*)$/, '\\left(-$1\\right)') + (B < 0 ? B : '+' + B) + '=' + dungA + '$.';
+      // b) giá trị nhỏ nhất / lớn nhất
+      var lon = kieu === 'c2', gt = lon ? B + A : B - A, gtSai = r.chon(lon ? [A, B + A + 1, A - B] : [-A, -A - B, B - A - 1]).toString();
+      if (gtSai === String(gt)) gtSai = String(lon ? gt + 2 : gt - 2);
+      var cauB = function (g) { return 'Giá trị ' + (lon ? 'lớn' : 'nhỏ') + ' nhất của hàm số $f(x)$ là $' + g + '$.'; };
+      var giaiB = 'Vì $-1\\le\\' + (sin ? 'sin' : 'cos') + '\\left(x' + K.cong(ph) + '\\right)\\le 1$ nên $' + (B - A) + '\\le f(x)\\le ' + (B + A) + '$. Giá trị ' + (lon ? 'lớn' : 'nhỏ') + ' nhất là $' + gt + '$.';
+      // c) giải f(x) = c với giá trị lượng giác ±1/2
+      var w = r.tung() ? 1 : -1, cc = B + A * w / 2, goc0 = sin ? (w > 0 ? 2 : -2) : (w > 0 ? 4 : 8);
+      var ng = sin ? [-ph + goc0, -ph + 12 - goc0] : [-ph + goc0, -ph - goc0];
+      var ngSai = sin ? [-ph + goc0, -ph - goc0] : (r.tung() ? [ph + goc0, ph - goc0] : [-ph + goc0, -ph + 12 - goc0]);
+      if (K.chuan(ngSai, 24) === K.chuan(ng, 24)) ngSai = [-ph - goc0 + 6, -ph + goc0 + 6];
+      var vietNg = function (ds, per) { return sin ? 'có nghiệm là $x=' + K.goc(ds[0], per) + '$, $k\\in\\mathbb{Z}$ và $x=' + K.goc(ds[1], per) + '$, $k\\in\\mathbb{Z}$' : 'là $' + K.tapLG(ds, per) + '$'; };
+      var kpi = !sin && r.tung();
+      var cauC = function (ds, per) { return sin ? 'Phương trình $f(x)=' + cc + '$ ' + vietNg(ds, per) + '.' : 'Tập nghiệm của phương trình $f(x)=' + cc + '$ ' + vietNg(ds, per) + '.'; };
+      var wT = w > 0 ? '\\dfrac{1}{2}' : '-\\dfrac{1}{2}';
+      var giaiC = '$f(x)=' + cc + '\\Leftrightarrow\\' + (sin ? 'sin' : 'cos') + '\\left(x' + K.cong(ph) + '\\right)=' + wT + '=\\' + (sin ? 'sin' : 'cos') + (sin ? '\\left(' + K.pi(goc0) + '\\right)' : K.pi(goc0)) + '$ ' +
+        (sin ? '$\\Leftrightarrow x' + K.cong(ph) + '=' + K.pi(goc0) + '+k2\\pi$ hoặc $x' + K.cong(ph) + '=\\pi-\\left(' + K.pi(goc0) + '\\right)+k2\\pi$' : '$\\Leftrightarrow x' + K.cong(ph) + '=\\pm' + K.pi(goc0) + '+k2\\pi$') +
+        ' $\\Leftrightarrow x=' + K.goc(ng[0], 24) + '$ hoặc $x=' + K.goc(ng[1], 24) + '$ $(k\\in\\mathbb{Z})$.';
+      // d) đếm nghiệm
+      var dPT, dGoc, dPer, a = sin ? -3 : 0, b = 36, ds, moT = sin, moP = sin;
+      if (sin) { dPT = B; dGoc = [-ph]; dPer = 12; } else { dPT = cc; dGoc = ng; dPer = 24; }
+      ds = demNghiem(dGoc, dPer, a, b, moT, moP);
+      var soN = ds.length, soSai = soN + (r.tung() || soN <= 1 ? 1 : -1);
+      var khoang = sin ? 'trong khoảng $\\left(-\\dfrac{\\pi}{4};3\\pi\\right)$' : 'trên đoạn $[0;3\\pi]$';
+      var cauD = function (n) { return 'Phương trình $f(x)=' + dPT + '$ có $' + n + '$ nghiệm ' + khoang + '.'; };
+      var giaiD = (sin ? '$f(x)=' + B + '\\Leftrightarrow\\sin\\left(x' + K.cong(ph) + '\\right)=0\\Leftrightarrow x=' + K.goc(-ph, 12).replace('k\\pi', 'k\\pi') + '$.' : 'Từ ý c), nghiệm là $x=' + K.goc(ng[0], 24) + '$ hoặc $x=' + K.goc(ng[1], 24) + '$.') +
+        '<br>Các nghiệm ' + khoang + ': ' + (ds.length ? ds.map(function (x) { return '$' + K.pi(x) + '$'; }).join('; ') : 'không có') + '. Có $' + soN + '$ nghiệm.';
+      var y = K.chonDS(r, [[cauA(dungA), cauA(saiA), giaiA], [cauB(gt), cauB(gtSai), giaiB], [cauC(ng, 24), cauC(kpi ? ng : ngSai, kpi ? 12 : 24), giaiC], [cauD(soN), cauD(soSai), giaiD]]);
+      var mo = kieu === 's1' ? 'Xét tính đúng sai của các mệnh đề sau:' : 'Các mệnh đề sau đúng hay sai?';
+      return { loai: 'ds', de: 'Cho hàm số ' + (sin ? '$y=' + ham + '$' : '$' + ham + '$') + '. ' + mo, y: y };
+    };
+  }
+  them11('II.1', 'Hàm số lượng giác và phương trình lượng giác',
+    '<ul><li>Giá trị tại một điểm: thay $x$ vào rồi dùng giá trị lượng giác đặc biệt (ví dụ $\\sin\\dfrac{2\\pi}{3}=\\dfrac{\\sqrt3}{2}$, $\\cos\\dfrac{5\\pi}{6}=-\\dfrac{\\sqrt3}{2}$).</li>' +
+    '<li>$-1\\le\\sin u\\le1$, $-1\\le\\cos u\\le1$ nên $y=A\\sin u+B$ ($A>0$) có giá trị nhỏ nhất $B-A$, lớn nhất $B+A$.</li>' +
+    '<li>$\\sin u=\\sin\\alpha\\Leftrightarrow u=\\alpha+k2\\pi$ hoặc $u=\\pi-\\alpha+k2\\pi$; $\\cos u=\\cos\\alpha\\Leftrightarrow u=\\pm\\alpha+k2\\pi$; $\\sin u=0\\Leftrightarrow u=k\\pi$.</li>' +
+    '<li>Đếm nghiệm trong khoảng: lần lượt cho $k=0;\\pm1;\\pm2;\\dots$ và giữ các nghiệm nằm trong khoảng (chú ý khoảng mở thì không lấy đầu mút).</li></ul>',
+    'Biết → Vận dụng', [90, 600], 2, [ds1('s1'), ds1('s2'), ds1('c1'), ds1('c2')]);
+
+  /* ---- Dạng 2. Cấp số cộng ---- */
+  function ds2(kieu) {
+    return function (r) {
+      var u1 = kieu === 'A' ? r.soKhac0(-9, 9) : r.so(1, 9), d = r.so(2, 7), N = r.so(9, 20);
+      var U = function (n) { return u1 + (n - 1) * d; }, S = function (n) { return n * (2 * u1 + (n - 1) * d) / 2; };
+      if (kieu === 'A' && u1 > 0 && r.tung()) u1 = -u1;
+      var SN = S(N), lg = function (n) { return 'u_{' + n + '}'; };
+      var giaiD0 = '$S_{' + N + '}=\\dfrac{' + N + '\\left(2u_1+' + (N - 1) + 'd\\right)}{2}\\Leftrightarrow ' + SN + '=\\dfrac{' + N + '\\left(' + (2 * u1) + '+' + (N - 1) + 'd\\right)}{2}\\Leftrightarrow d=' + d + '$.';
+      var yD = ['Công sai $d=' + d + '$.', 'Công sai $d=' + (r.tung() ? -d : d + 1) + '$.', giaiD0];
+      var p = r.so(3, 9), q = r.so(p + 2, 14), tong = U(p) + U(q);
+      var yTong = ['$' + lg(p) + '+' + lg(q) + '=' + tong + '$.', '$' + lg(p) + '+' + lg(q) + '=' + (tong + r.chon([-1, 1])) + '$.', '$' + lg(p) + '+' + lg(q) + '=2u_1+' + (p + q - 2) + 'd=' + (2 * u1) + '+' + (p + q - 2) + '\\cdot ' + d + '=' + tong + '$.'];
+      var k = r.so(15, 32), X = U(k), kSai = k + r.chon([-1, 1]);
+      var ySo = ['Số $' + X + '$ là số hạng thứ $' + k + '$ của cấp số cộng $\\left(u_n\\right)$.', 'Số $' + X + '$ là số hạng thứ $' + kSai + '$ của cấp số cộng $\\left(u_n\\right)$.', '$u_n=' + X + '\\Leftrightarrow ' + u1 + '+(n-1)\\cdot ' + d + '=' + X + '\\Leftrightarrow n=' + k + '$.'];
+      var m = r.so(8, 22); if (m === N) m++;
+      var ySm = ['Tổng của $' + m + '$ số hạng đầu tiên là $S_{' + m + '}=' + S(m) + '$.', 'Tổng của $' + m + '$ số hạng đầu tiên là $S_{' + m + '}=' + (S(m) + r.chon([-1, 1]) * m) + '$.', '$S_{' + m + '}=\\dfrac{' + m + '\\left(2u_1+' + (m - 1) + 'd\\right)}{2}=\\dfrac{' + m + '\\left(' + (2 * u1) + '+' + (m - 1) + '\\cdot ' + d + '\\right)}{2}=' + S(m) + '$.'];
+      var a1 = r.so(10, 15), b1 = a1 + r.so(3, 6), hieu = (a1 - b1) * d;
+      var yHieu = ['$' + lg(a1) + '-' + lg(b1) + '=' + hieu + '$.', '$' + lg(a1) + '-' + lg(b1) + '=' + (-hieu) + '$.', '$' + lg(a1) + '-' + lg(b1) + '=(' + a1 + '-' + b1 + ')d=' + (a1 - b1) + '\\cdot ' + d + '=' + hieu + '$.'];
+      var kk = r.so(10, 16);
+      var yUk = ['Số hạng thứ $' + kk + '$ của cấp số cộng là $' + lg(kk) + '=' + U(kk) + '$.', 'Số hạng thứ $' + kk + '$ của cấp số cộng là $' + lg(kk) + '=' + (U(kk) + d) + '$.', '$' + lg(kk) + '=u_1+' + (kk - 1) + 'd=' + u1 + '+' + (kk - 1) + '\\cdot ' + d + '=' + U(kk) + '$.'];
+      var de, y;
+      if (kieu === 'A') {
+        de = 'Cho cấp số cộng $\\left(u_n\\right)$, biết rằng $\\left\\{\\begin{array}{l}u_1=' + u1 + '\\\\ S_{' + N + '}=' + SN + '\\end{array}\\right.$. ' + (r.tung() ? 'Xét tính đúng sai của các mệnh đề sau:' : 'Các mệnh đề sau đúng hay sai?');
+        y = [yD, yTong, ySo, ySm];
+      } else {
+        de = 'Cho cấp số cộng $\\left(u_n\\right)$ có $u_1=' + u1 + '$ và tổng của $' + N + '$ số hạng đầu tiên là $' + SN + '$. Các mệnh đề sau đúng hay sai?';
+        y = kieu === 'B' ? [ySm, yD, ySo, yHieu] : [ySm, yD, yHieu, yUk];
+        y[0] = [y[0][0].replace('Tổng của $' + m + '$ số hạng đầu tiên là', 'Tổng của $' + m + '$ số hạng đầu tiên của cấp số cộng là'), y[0][1].replace('Tổng của $' + m + '$ số hạng đầu tiên là', 'Tổng của $' + m + '$ số hạng đầu tiên của cấp số cộng là'), giaiD0 + '<br>' + y[0][2]];
+        y[1] = [y[1][0].replace('Công sai', 'Công sai của cấp số cộng là'), y[1][1].replace('Công sai', 'Công sai của cấp số cộng là'), y[1][2]];
+      }
+      if (kieu !== 'A') y = y.map(function (x, i) { return i === 0 ? x : [x[0], x[1], x[2].indexOf('S_{' + N) >= 0 && i !== 1 ? x[2] : x[2]]; });
+      return { loai: 'ds', de: de, y: K.chonDS(r, y) };
+    };
+  }
+  them11('II.2', 'Cấp số cộng',
+    '<ul><li>$u_n=u_1+(n-1)d$.</li><li>$S_n=\\dfrac{n\\left(u_1+u_n\\right)}{2}=\\dfrac{n\\left[2u_1+(n-1)d\\right]}{2}$. Biết $u_1$ và $S_n$: thay vào công thức, giải phương trình bậc nhất tìm $d$.</li><li>Số $X$ là số hạng thứ mấy: giải $u_1+(n-1)d=X$ tìm $n$ (phải là số nguyên dương).</li><li>$u_p-u_q=(p-q)d$, $u_p+u_q=2u_1+(p+q-2)d$.</li></ul>',
+    'Biết → Vận dụng', [90, 600], 2, [ds2('A'), ds2('A'), ds2('B'), ds2('C')]);
+
+  /* ---- Dạng 3. Các số đặc trưng của hai mẫu số liệu ghép nhóm ---- */
+  var NC3 = [
+    { dau: function (n) { return 'Một khảo sát về thời gian sử dụng mạng xã hội mỗi ngày (đơn vị: giờ) của $' + n + '$ học sinh THPT, chia theo giới tính, cho kết quả như sau:'; }, mo: 'Xét tính đúng sai của các mệnh đề sau:',
+      cot: 'Thời gian (giờ)', g: ['Học sinh nam', 'Học sinh nữ'], tg: ['các học sinh nam', 'các học sinh nữ'], a: 0, h: 1, k: 6, aG: 1, dG: 1, mG: 0, tA: 1, tD: 1, dv: ' giờ',
+      tb: function (lon, nho) { return 'Trung bình mỗi ngày, ' + lon + ' sử dụng mạng xã hội nhiều hơn ' + nho + '.'; }, moDe: function (g, v) { return 'Dựa vào mẫu số liệu ghép nhóm, mốt của mẫu số liệu ghép nhóm ' + g + ' được ước lượng là $' + v + '$ giờ'; } },
+    { dau: function (n) { return 'Một khảo sát về quãng đường đạp xe mỗi ngày (đơn vị: km) của $' + n + '$ học sinh thuộc hai lớp 11C và 11D cho kết quả như sau:'; }, mo: 'Các mệnh đề sau đúng hay sai?',
+      cot: 'Quãng đường (km)', g: ['Lớp 11C', 'Lớp 11D'], tg: ['học sinh lớp 11C', 'học sinh lớp 11D'], ms: ['lớp 11C', 'lớp 11D'], a: 0, h: 2, k: 6, aG: 1, dG: 1, mG: 0, tA: 1, tD: 1, dv: ' km',
+      tb: function (lon, nho) { return 'Trung bình mỗi ngày, ' + lon + ' đạp xe nhiều hơn ' + nho + '.'; }, moDe: function (g, v) { return 'Dựa vào mẫu số liệu ghép nhóm, mốt của mẫu số liệu ' + g + ' được ước lượng là $' + v + '$ km'; } },
+    { dau: function () { return 'Số khách hàng đăng kí tập gym ở từng độ tuổi được cho như bảng sau:'; }, mo: 'Các mệnh đề sau đúng hay sai?',
+      cot: 'Độ tuổi', g: ['Số khách hàng nam', 'Số khách hàng nữ'], tg: ['khách hàng nam', 'khách hàng nữ'], a: 15, h: 10, k: 5, aG: 0, dG: 1, mG: 0, tA: 1, tD: 0, dv: '', sauPhay: true,
+      tb: function (lon, nho) { return 'Độ tuổi trung bình của ' + lon + ' lớn hơn độ tuổi trung bình của ' + nho + '.'; }, moDe: function (g, v) { return 'Mốt của mẫu số liệu ghép nhóm của ' + g + ' là $' + v + '$'; } },
+    { dau: function () { return 'Một trung tâm âm nhạc thống kê thời gian tập đàn trong một tuần của các học viên nam và nữ như sau:'; }, mo: 'Các mệnh đề sau đúng hay sai?',
+      cot: 'Thời gian (giờ)', g: ['Số học viên nam', 'Số học viên nữ'], tg: ['các học viên nam', 'các học viên nữ'], a: 2, h: 2, k: 5, aG: 0, dG: 1, mG: 0, tA: 1, tD: 0, dv: '', sauPhay: true,
+      tb: function (lon, nho) { return 'Thời gian tập đàn trung bình của ' + lon + ' lớn hơn thời gian tập đàn trung bình của ' + nho + '.'; }, moDe: function (g, v) { return 'Mốt của mẫu số liệu ghép nhóm của ' + g + ' là $' + v + '$'; } }];
+  function hinhChuong(r, k) { // tần số dạng "chuông" có một nhóm lớn nhất ở giữa
+    var m = r.so(1, k - 2), fm = r.so(10, 16), f = [];
+    for (var i = 0; i < k; i++) {
+      var kc = Math.abs(i - m), t = kc === 0 ? 1 : kc === 1 ? 0.45 + 0.4 * r.n() : kc === 2 ? 0.2 + 0.4 * r.n() : 0.05 + 0.35 * r.n();
+      f.push(kc === 0 ? fm : Math.max(1, Math.min(fm - 1, Math.round(fm * t))));
+    }
+    return f;
+  }
+  function tuPhanVi(f, a, h, phan) {
+    var n = f.reduce(function (s, x) { return s + x; }, 0), vt = n * phan / 4, cf = 0;
+    for (var i = 0; i < f.length; i++) { if (cf + f[i] > vt + 1e-9) { if (Math.abs(cf - vt) < 1e-9) return null; return { v: a + i * h + (vt - cf) / f[i] * h, i: i, cf: cf, vt: vt, n: n }; } cf += f[i]; }
+    return null;
+  }
+  function ds3(ci) {
+    return function (r) {
+      var c = NC3[ci], f = [hinhChuong(r, c.k), hinhChuong(r, c.k)];
+      var giuaN = function (i) { return c.a + i * c.h + c.h / 2; };
+      var tb = f.map(function (fx) { var n = 0, s = 0; fx.forEach(function (x, i) { n += x; s += x * giuaN(i); }); return { n: n, s: s, m: s / n }; });
+      if (Math.abs(tb[0].m - tb[1].m) < 0.08 * c.h) K.lai();
+      var Q1 = tuPhanVi(f[c.aG], c.a, c.h, 1), Q3 = tuPhanVi(f[c.dG], c.a, c.h, 3); if (!Q1 || !Q3) K.lai();
+      var fm = f[c.mG], m = fm.indexOf(Math.max.apply(null, fm)); if (m < 1 || m > c.k - 2) K.lai();
+      var d1 = fm[m] - fm[m - 1], d2 = fm[m] - fm[m + 1], Mo = c.a + m * c.h + d1 / (d1 + d2) * c.h;
+      var tA = c.tA, tD = c.tD;
+      if (K.satNguong(Q1.v, tA) || K.satNguong(Q3.v, tD) || K.satNguong(Mo, 1)) K.lai();
+      var tron = function (v, d) { return d ? K.soCD(K.tron(v, d), d) : K.so(K.tron(v, 0)); }, lech = function (v, d) { var t = K.tron(v, d) + (d ? r.chon([-0.3, -0.2, 0.2, 0.3, 0.4]) : r.chon([-2, -1, 1, 2])); return tron(t, d); };
+      var lamTron = function (d) { return d ? (c.sauPhay ? ' (kết quả làm tròn đến chữ số thứ nhất sau dấu phẩy)' : ' (kết quả làm tròn đến chữ số thập phân thứ nhất)') : ' (kết quả làm tròn đến hàng đơn vị)'; };
+      var tenMS = function (g) { return c.ms ? c.ms[g] : c.tg[g]; };
+      var giaiQ = function (Q, g, phan, d) {
+        return 'Mẫu của ' + c.tg[g] + ': $n=' + Q.n + '$, $\\dfrac{' + (phan === 1 ? '' : '3') + 'n}{4}=' + K.so(Q.vt) + '$. Nhóm chứa $Q_' + phan + '$ là $[' + K.so(c.a + Q.i * c.h) + ';' + K.so(c.a + (Q.i + 1) * c.h) + ')$.<br>' +
+          '$Q_' + phan + '=' + K.so(c.a + Q.i * c.h) + '+\\dfrac{' + K.so(Q.vt) + '-' + Q.cf + '}{' + f[g][Q.i] + '}\\cdot ' + c.h + '\\approx ' + tron(Q.v, d) + '$.';
+      };
+      var cauA = function (v) { return (ci < 2 ? 'Trong mẫu số liệu ghép nhóm của ' + tenMS(c.aG) + ', tứ phân vị thứ nhất là $' + v + '$' : 'Tứ phân vị thứ nhất của mẫu số liệu ghép nhóm của ' + c.tg[c.aG] + ' là $' + v + '$') + lamTron(tA) + '.'; };
+      var cauD = function (v) { return 'Tứ phân vị thứ ba của mẫu số liệu ghép nhóm của ' + tenMS(c.dG) + ' là $' + v + '$' + lamTron(tD) + '.'; };
+      var cauM = function (v) { return c.moDe(tenMS(c.mG), v) + lamTron(1) + '.'; };
+      var lon = tb[0].m > tb[1].m ? 0 : 1, gTB = function (g) { return ci < 2 ? c.tg[g] : c.tg[g]; };
+      var yB = [c.tb(gTB(lon), gTB(1 - lon)), c.tb(gTB(1 - lon), gTB(lon)),
+        '$\\overline{x}_1=\\dfrac{' + f[0].map(function (x, i) { return x + '\\cdot ' + K.so(giuaN(i)); }).join('+') + '}{' + tb[0].n + '}\\approx ' + K.so(K.tron(tb[0].m, 2)) + '$ (' + c.tg[0] + ');<br>$\\overline{x}_2=\\dfrac{' + f[1].map(function (x, i) { return x + '\\cdot ' + K.so(giuaN(i)); }).join('+') + '}{' + tb[1].n + '}\\approx ' + K.so(K.tron(tb[1].m, 2)) + '$ (' + c.tg[1] + ').<br>Vậy số trung bình của ' + c.tg[lon] + ' lớn hơn.'];
+      var yM = [cauM(tron(Mo, 1)), cauM(lech(Mo, 1)), 'Mẫu của ' + c.tg[c.mG] + ': nhóm chứa mốt $[' + K.so(c.a + m * c.h) + ';' + K.so(c.a + (m + 1) * c.h) + ')$.<br>$M_o=' + K.so(c.a + m * c.h) + '+\\dfrac{' + fm[m] + '-' + fm[m - 1] + '}{(' + fm[m] + '-' + fm[m - 1] + ')+(' + fm[m] + '-' + fm[m + 1] + ')}\\cdot ' + c.h + '\\approx ' + tron(Mo, 1) + '$.'];
+      var y = K.chonDS(r, [[cauA(tron(Q1.v, tA)), cauA(lech(Q1.v, tA)), giaiQ(Q1, c.aG, 1, tA)], yB, yM, [cauD(tron(Q3.v, tD)), cauD(lech(Q3.v, tD)), giaiQ(Q3, c.dG, 3, tD)]]);
+      var bangH = [[c.cot].concat(f[0].map(function (x, i) { return K.khoang(c.a + i * c.h, c.a + (i + 1) * c.h); }))].concat(f.map(function (fx, g) { return [c.g[g]].concat(fx.map(function (x) { return '$' + x + '$'; })); }));
+      return { loai: 'ds', de: c.dau(tb[0].n + tb[1].n) + K.bang(bangH, 110) + c.mo, y: y };
+    };
+  }
+  them11('II.3', 'Các số đặc trưng của hai mẫu số liệu ghép nhóm',
+    '<ul><li>Tứ phân vị: $Q_1=a+\\dfrac{\\dfrac{n}{4}-cf}{n_m}\\cdot h$, $Q_3=a+\\dfrac{\\dfrac{3n}{4}-cf}{n_m}\\cdot h$ ($[a;a+h)$ là nhóm đầu tiên có tần số tích luỹ vượt $\\dfrac n4$ hoặc $\\dfrac{3n}{4}$; $cf$ là tổng tần số các nhóm đứng trước).</li>' +
+    '<li>Mốt: $M_o=a+\\dfrac{n_m-n_{m-1}}{\\left(n_m-n_{m-1}\\right)+\\left(n_m-n_{m+1}\\right)}\\cdot h$.</li><li>Số trung bình: $\\overline{x}=\\dfrac{n_1x_1+\\dots+n_kx_k}{n}$, $x_i$ là điểm giữa nhóm.</li><li>Chú ý dùng đúng dòng số liệu (nam hay nữ, lớp nào) mà mỗi ý hỏi.</li></ul>',
+    'Biết → Vận dụng', [150, 900], 2, [ds3(0), ds3(1), ds3(2), ds3(3)]);
+
+  /* ---- Dạng 4. Quan hệ song song trong hình lăng trụ, hình hộp ---- */
+  var DIEM = ['M', 'N', 'P', 'Q', 'E', 'F', 'G', 'H', 'I', 'K', 'R'];
+  function ph(t) { return t + "'"; }
+  function tenHop(r) { return { w: r.so(170, 220), h: r.so(120, 165), dx: r.so(70, 105), dy: r.so(50, 75) }; }
+  function toaHop(s) { // B trước trái, C trước phải, D sau phải, A sau trái (ẩn)
+    var y0 = s.h + s.dy, p = { B: [0, y0], C: [s.w, y0], D: [s.w + s.dx, y0 - s.dy], A: [s.dx, y0 - s.dy] };
+    ['A', 'B', 'C', 'D'].forEach(function (k) { p[ph(k)] = [p[k][0], p[k][1] - s.h]; });
+    return p;
+  }
+  var CANH_HOP = [['B', 'C'], ['C', 'D'], ["B'", "C'"], ["C'", "D'"], ["D'", "A'"], ["A'", "B'"], ['B', "B'"], ['C', "C'"], ['D', "D'"], ['A', 'B', 1], ['A', 'D', 1], ['A', "A'", 1]];
+  var LECH_HOP = { A: [10, 20], B: [-12, 12], C: [6, 22], D: [14, 14], "A'": [-4, -10], "B'": [-14, -4], "C'": [-14, -6], "D'": [10, -10] };
+  function nhanDiem(p, tam) { var dx = p[0] - tam[0], dy = p[1] - tam[1], l = Math.sqrt(dx * dx + dy * dy) || 1; return [dx / l * 16, dy / l * 16]; }
+  function hinhHop(r, diem) { // diem: [[tên, đỉnh 1, đỉnh 2]] trung điểm
+    var p = toaHop(tenHop(r)), tam = K.giua(p.B, p["D'"]);
+    return K.veKhoi(p, CANH_HOP, (diem || []).map(function (d) { var m = K.giua(p[d[1]], p[d[2]]); return [d[0], m[0], m[1], nhanDiem(m, tam)]; }), LECH_HOP);
+  }
+  var DAY4 = ['A', 'B', 'C', 'D'];
+  function mat(u, v) { var a = DAY4.indexOf(u) < DAY4.indexOf(v) ? [u, v] : [v, u]; return '(' + a[0] + a[1] + ph(a[1]) + ph(a[0]) + ')'; } // mặt bên chứa cạnh đáy uv
+  function cap(u, v) { return DAY4.indexOf(u) < DAY4.indexOf(v) ? u + v : v + u; }
+  function matDoiKe(r) { var i = r.so(0, 3); return { doi: [mat(DAY4[i], DAY4[(i + 1) % 4]), mat(DAY4[(i + 2) % 4], DAY4[(i + 3) % 4])], ke: [mat(DAY4[i], DAY4[(i + 1) % 4]), mat(DAY4[(i + 1) % 4], DAY4[(i + 2) % 4])] }; }
+  function ds4(kieu) {
+    return function (r) {
+      var de, y, hinh;
+      if (kieu === 'lt') {
+        var T = ['A', 'B', 'C'], o = r.tron(T), V = o[0], X = o[1], Y = o[2]; if (T.indexOf(X) > T.indexOf(Y)) { var t = X; X = Y; Y = t; }
+        var nm = r.tron(DIEM).slice(0, 3), P = nm[0], Q = nm[1], R = nm[2];
+        var s = { w: r.so(180, 230), h: r.so(150, 195), ax: 0, ay: r.so(55, 85) }; s.ax = s.w * (0.55 + 0.25 * r.n());
+        var p = { B: [0, s.h + s.ay], C: [s.w, s.h + s.ay], A: [s.ax, s.h] }; T.forEach(function (k) { p[ph(k)] = [p[k][0], p[k][1] - s.h]; });
+        var tam = K.giua(p.B, p["A'"]), md = function (n, u, v) { var m = K.giua(p[u], p[v]); return [n, m[0], m[1], nhanDiem(m, tam)]; };
+        hinh = K.veKhoi(p, [['B', 'C'], ["A'", "B'"], ["B'", "C'"], ["C'", "A'"], ['B', "B'"], ['C', "C'"], ['A', 'B', 1], ['A', 'C', 1], ['A', "A'", 1]],
+          [md(P, ph(V), ph(X)), md(Q, ph(V), ph(Y)), md(R, X, Y)], { A: [8, 20], B: [-12, 12], C: [8, 18], "A'": [0, -10], "B'": [-14, -6], "C'": [14, -6] });
+        de = 'Cho hình lăng trụ $ABC.A\'B\'C\'$. Gọi $' + P + '$, $' + Q + '$, $' + R + '$ lần lượt là trung điểm của $' + ph(V) + ph(X) + '$, $' + ph(V) + ph(Y) + '$, $' + X + Y + '$.' + hinh + 'Xét tính đúng sai của các mệnh đề sau:';
+        var hai = r.tron(T).slice(0, 2).sort(), m1 = '(' + hai[0] + 'C' + "C'" + ph(hai[0]) + ')';
+        var latF = function (u, v) { return '(' + u + v + ph(v) + ph(u) + ')'; };
+        var e1 = r.tron([[V, X], [V, Y], [X, Y]]), f1 = latF(e1[0][0], e1[0][1]), f2 = latF(e1[1][0], e1[1][1]);
+        var canhBen = r.chon([X, Y, V]);
+        y = K.chonDS(r, [
+          ['$(ABC)' + SS + "(A'B'C')$.", '$' + f1 + SS + f2 + '$.', 'Hai đáy của hình lăng trụ song song với nhau: $(ABC)' + SS + "(A'B'C')$. Hai mặt bên $" + f1 + '$ và $' + f2 + '$ có chung một cạnh bên nên cắt nhau, không song song.'],
+          ['$' + X + Y + SS + '(' + V + P + Q + ')$.', '$' + X + Y + SS + '(' + P + Q + R + ')$.', '$' + P + Q + '$ là đường trung bình của tam giác $' + ph(V) + ph(X) + ph(Y) + '$ nên $' + P + Q + SS + ph(X) + ph(Y) + SS + X + Y + '$. Do đó $' + X + Y + SS + '(' + V + P + Q + ')$. Còn $(' + P + Q + R + ')$ chứa điểm $' + R + '$ thuộc $' + X + Y + '$ nên $' + X + Y + '$ không song song với $(' + P + Q + R + ')$.'],
+          ['Giao tuyến của $(' + V + P + Q + ')$ và $(ABC)$ là đường thẳng đi qua $' + V + '$ và song song với $' + X + Y + '$.', 'Giao tuyến của $(' + V + P + Q + ')$ và $(ABC)$ là đường thẳng đi qua $' + V + '$ và song song với $' + cap(V, X).replace(/[^A-C]/g, '') + '$.', '$' + V + '$ là điểm chung; $(' + V + P + Q + ')$ chứa $' + P + Q + '$, $(ABC)$ chứa $' + X + Y + '$ mà $' + P + Q + SS + X + Y + '$ nên giao tuyến đi qua $' + V + '$ và song song với $' + X + Y + '$.'],
+          ['$' + P + R + '$ và $' + canhBen + ph(canhBen) + '$ là hai đường thẳng chéo nhau.', '$' + P + R + '$ và $' + canhBen + ph(canhBen) + '$ là hai đường thẳng cắt nhau.', '$' + P + '$ nằm trên mặt đáy trên, $' + R + '$ nằm trên mặt đáy dưới; $' + P + R + '$ và $' + canhBen + ph(canhBen) + '$ không cùng nằm trong một mặt phẳng nên chéo nhau.']]);
+        return { loai: 'ds', de: de, y: y };
+      }
+      var i = r.so(0, 3), V2 = DAY4[i], X2 = DAY4[(i + 1) % 4], W2 = DAY4[(i + 2) % 4], Y2 = DAY4[(i + 3) % 4], nm2 = r.tron(DIEM).slice(0, 3), md2 = matDoiKe(r);
+      var yA = ['$' + md2.doi[0] + SS + md2.doi[1] + '$.', '$' + md2.ke[0] + SS + md2.ke[1] + '$.', 'Hai mặt đối diện của hình hộp song song: $' + md2.doi[0] + SS + md2.doi[1] + '$. Hai mặt $' + md2.ke[0] + '$, $' + md2.ke[1] + '$ có chung một cạnh nên cắt nhau.'];
+      if (kieu === 'h1') {
+        var E = nm2[0], F = nm2[1], G = nm2[2];
+        hinh = hinhHop(r, [[E, ph(V2), ph(X2)], [F, ph(V2), ph(Y2)], [G, X2, W2]]);
+        de = "Cho hình hộp $ABCD.A'B'C'D'$. Gọi $" + E + '$, $' + F + '$, $' + G + '$ lần lượt là trung điểm của $' + ph(V2) + ph(X2) + '$, $' + ph(V2) + ph(Y2) + '$, $' + X2 + W2 + '$.' + hinh + 'Các mệnh đề sau đúng hay sai?';
+        var XY = cap(X2, Y2);
+        y = K.chonDS(r, [yA,
+          ['$' + XY + SS + '(' + W2 + E + F + ')$.', '$' + cap(X2, W2) + SS + '(' + W2 + E + F + ')$.', '$' + E + F + '$ là đường trung bình của tam giác $' + ph(V2) + ph(X2) + ph(Y2) + '$ nên $' + E + F + SS + ph(X2) + ph(Y2) + SS + XY + '$, do đó $' + XY + SS + '(' + W2 + E + F + ')$. Còn $' + cap(X2, W2) + '$ có điểm $' + W2 + '$ thuộc $(' + W2 + E + F + ')$ nên không song song.'],
+          ['Giao tuyến của $(' + W2 + E + F + ')$ và $(ABCD)$ là đường thẳng đi qua $' + W2 + '$ và song song với $' + XY + '$.', 'Giao tuyến của $(' + W2 + E + F + ')$ và $(' + ph(W2) + X2 + Y2 + ')$ là đường thẳng đi qua $' + W2 + '$ và song song với $' + XY + '$.',
+            '$' + W2 + '$ là điểm chung của $(' + W2 + E + F + ')$ và $(ABCD)$; hai mặt phẳng chứa $' + E + F + '$ và $' + XY + '$ song song nên giao tuyến đi qua $' + W2 + '$, song song với $' + XY + '$. Điểm $' + W2 + '$ không thuộc $(' + ph(W2) + X2 + Y2 + ')$ nên khẳng định với mặt phẳng $(' + ph(W2) + X2 + Y2 + ')$ sai.'],
+          ['$' + G + E + '$ và $' + cap(W2, V2) + '$ là hai đường thẳng chéo nhau.', '$' + G + E + '$ và $' + cap(W2, V2) + '$ là hai đường thẳng cắt nhau.', '$' + G + E + '$ chỉ cắt mặt đáy $(ABCD)$ tại $' + G + '$, mà $' + G + '$ không thuộc $' + cap(W2, V2) + '$ nên $' + G + E + '$ và $' + cap(W2, V2) + '$ không cắt nhau, cũng không song song: chúng chéo nhau.']]);
+        return { loai: 'ds', de: de, y: y };
+      }
+      hinh = hinhHop(r, []);
+      if (kieu === 'h2') {
+        var M = nm2[0], N = nm2[1], huong = r.tung();
+        var cB = huong ? ['(ABC\'D\')', "(A'B'CD)", "BC'", 'AB', 'AD'] : ["(AB'C'D)", "(A'BCD')", "AB'", 'AD', 'AB'];
+        var cheo = r.tung() ? ['BD', "A'C'"] : ['AC', "B'D'"];
+        y = K.chonDS(r, [yA,
+          ['$' + M + N + SS + '(' + ph(W2) + X2 + Y2 + ')$ với $' + M + '$, $' + N + '$ lần lượt là trung điểm của $' + cap(V2, X2) + '$, $' + cap(V2, Y2) + '$.', '$' + M + N + SS + mat(V2, X2) + '$ với $' + M + '$, $' + N + '$ lần lượt là trung điểm của $' + cap(V2, X2) + '$, $' + cap(V2, Y2) + '$.',
+            '$' + M + N + '$ là đường trung bình của tam giác $' + V2 + X2 + Y2 + '$ nên $' + M + N + SS + cap(X2, Y2) + '\\subset(' + ph(W2) + X2 + Y2 + ')$, nên $' + M + N + SS + '(' + ph(W2) + X2 + Y2 + ')$. Điểm $' + M + '$ nằm trên mặt $' + mat(V2, X2) + '$ nên $' + M + N + '$ không song song với mặt đó.'],
+          ['Giao tuyến của $' + cB[0] + '$ và $' + cB[1] + '$ là đường thẳng đi qua trung điểm của $' + cB[2] + '$ và song song với $' + cB[3] + '$.', 'Giao tuyến của $' + cB[0] + '$ và $' + cB[1] + '$ là đường thẳng đi qua trung điểm của $' + cB[2] + '$ và song song với $' + cB[4] + '$.',
+            'Hai đường chéo của một mặt bên cắt nhau tại trung điểm mỗi đường, nên trung điểm của $' + cB[2] + '$ là điểm chung của hai mặt phẳng. Hai mặt phẳng chứa hai đường thẳng song song (cùng phương $' + cB[3] + '$) nên giao tuyến song song với $' + cB[3] + '$.'],
+          ['Hai đường thẳng $' + cheo[0] + '$ và $' + cheo[1] + '$ chéo nhau.', 'Hai đường thẳng $' + cheo[0] + '$ và $' + cheo[1] + '$ cắt nhau.', '$' + cheo[0] + '$ nằm trong mặt đáy dưới, $' + cheo[1] + '$ nằm trong mặt đáy trên (hai mặt song song) nên chúng không cắt nhau; chúng cũng không song song nên chéo nhau.']]);
+      } else {
+        var Pn = nm2[0], Qn = nm2[1], dc = r.chon([["BC'", "AD'"], ["AB'", "DC'"], ["BA'", "CD'"], ["CB'", "DA'"]]), sau = r.chon(DAY4);
+        y = K.chonDS(r, [['$(ABCD)' + SS + "(A'B'C'D')$.", '$(ABCD)' + SS + md2.ke[0] + '$.', 'Hai mặt đáy của hình hộp song song: $(ABCD)' + SS + "(A'B'C'D')$; mặt đáy và mặt bên có chung cạnh nên cắt nhau."],
+          ['$' + Pn + Qn + SS + '(' + W2 + ph(X2) + ph(Y2) + ')$ với $' + Pn + '$, $' + Qn + '$ lần lượt là trung điểm của $' + V2 + X2 + '$, $' + V2 + Y2 + '$.', '$' + Pn + Qn + SS + mat(W2, Y2) + '$ với $' + Pn + '$, $' + Qn + '$ lần lượt là trung điểm của $' + V2 + X2 + '$, $' + V2 + Y2 + '$.',
+            '$' + Pn + Qn + '$ là đường trung bình của tam giác $' + V2 + X2 + Y2 + '$ nên $' + Pn + Qn + SS + cap(X2, Y2) + SS + ph(X2) + ph(Y2) + '$, mà $' + ph(X2) + ph(Y2) + '\\subset(' + W2 + ph(X2) + ph(Y2) + ')$ nên $' + Pn + Qn + SS + '(' + W2 + ph(X2) + ph(Y2) + ')$. Đường thẳng $' + cap(X2, Y2) + '$ cắt mặt $' + mat(W2, Y2) + '$ tại $' + Y2 + '$, nên $' + Pn + Qn + '$ (song song với $' + cap(X2, Y2) + '$) cũng cắt mặt đó.'],
+          ["Giao tuyến của $(ACC'A')$ và $(BDD'B')$ là đường thẳng đi qua trung điểm của $" + (r.tung() ? "B'D'" : "A'C'") + '$ và song song với $' + sau + ph(sau) + '$.', "Giao tuyến của $(ACC'A')$ và $(BDD'B')$ là đường thẳng đi qua trung điểm của $" + (r.tung() ? "B'C'" : "A'B'") + '$ và song song với $' + sau + ph(sau) + '$.',
+            "Tâm $O$ của đáy $ABCD$ và tâm $O'$ của đáy $A'B'C'D'$ (trung điểm của $A'C'$ và $B'D'$) đều thuộc cả hai mặt phẳng, nên giao tuyến là $OO'$, song song với các cạnh bên."],
+          ['$' + dc[0] + '$ và $' + dc[1] + '$ song song với nhau.', '$' + dc[0] + '$ và $' + dc[1] + '$ là hai đường thẳng chéo nhau.', 'Tứ giác tạo bởi bốn đỉnh của hai đoạn $' + dc[0] + '$, $' + dc[1] + '$ là hình bình hành (hai cạnh đối song song và bằng nhau là hai cạnh của hình hộp) nên $' + dc[0] + SS + dc[1] + '$.']]);
+      }
+      return { loai: 'ds', de: "Cho hình hộp $ABCD.A'B'C'D'$." + hinh + 'Các mệnh đề sau đúng hay sai?', y: y };
+    };
+  }
+  them11('II.4', 'Quan hệ song song trong hình lăng trụ, hình hộp',
+    '<ul><li>Hình lăng trụ: hai đáy song song; các cạnh bên song song và bằng nhau; các mặt bên là hình bình hành.</li><li>Hình hộp: các cặp mặt <b>đối diện</b> song song; hai mặt có chung cạnh thì cắt nhau.</li>' +
+    '<li>Đường thẳng song song mặt phẳng: song song với một đường thẳng nằm trong mặt phẳng (dùng đường trung bình).</li><li>Giao tuyến: tìm điểm chung + hai đường thẳng song song nằm trong hai mặt phẳng.</li>' +
+    '<li>Hai đường thẳng chéo nhau: không cùng nằm trong một mặt phẳng (không cắt nhau, không song song).</li></ul>',
+    'Hiểu', [60, 480], 2, [ds4('lt'), ds4('h1'), ds4('h2'), ds4('h3')]);
+})();
+/* ======================= PHẦN III ======================= */
+(function () {
+  var L = OTL, K = L11, $ = K.$;
+  function tl(de, da, hienDa, giai, hinh) { return { loai: 'tl', de: de, da: da, hienDa: hienDa, giai: giai, hinh: hinh || null }; }
+  function soTL(x, d) { var t = K.tron(x, d); return { da: t, hien: K.so(t, d) }; }
+
+  /* ---- Dạng 1. Chi phí trung bình khi số sản phẩm tăng lên vô hạn ---- */
+  var NC1 = [
+    { de: function (a, b) { return 'Một nhà máy ước tính tổng chi phí (nghìn đồng) để sản xuất $x$ hộp sữa là $C(x)=' + a + 'x+' + b + '$. Khi số hộp sữa $x$ tăng lên vô hạn, chi phí trung bình cho một hộp sữa tiến dần đến bao nhiêu nghìn đồng?'; }, a: [12, 20, 10], b: [30, 50] },
+    { de: function (a, b) { return 'Một nhà in ước tính tổng chi phí (nghìn đồng) để in $x$ cuốn sổ tay là $C(x)=' + a + 'x+' + b + '$. Khi số sổ tay $x$ tăng lên vô hạn, chi phí trung bình cho một cuốn sổ tay tiến dần đến bao nhiêu nghìn đồng?'; }, a: [35, 95, 1], b: [20, 30] },
+    { de: function (a, b) { return 'Chi phí (đơn vị: nghìn đồng) để sản xuất $x$ chiếc bình gốm của một xưởng được xác định bởi hàm số $C(x)=' + b + '+' + a + 'x$. Khi số bình sản xuất ra ngày càng nhiều thì chi phí trung bình để sản xuất $1$ chiếc bình dần tới bao nhiêu nghìn đồng?'; }, a: [8, 16, 10], b: [35, 55] },
+    { de: function (a, b) { return 'Chi phí (đơn vị: nghìn đồng) để làm $x$ chiếc bánh pizza của một cửa hàng được xác định bởi hàm số $C(x)=' + b + '+' + a + 'x$. Khi số bánh làm ra ngày càng nhiều thì chi phí trung bình để làm $1$ chiếc bánh dần tới bao nhiêu nghìn đồng?'; }, a: [40, 90, 1], b: [12, 25] }];
+  function t1(ci) {
+    return function (r) {
+      var c = NC1[ci], a = r.so(c.a[0], c.a[1]) * c.a[2], b = r.so(c.b[0], c.b[1]) * 1000;
+      var giai = 'Chi phí trung bình cho một sản phẩm: $\\overline{C}(x)=\\dfrac{C(x)}{x}=\\dfrac{' + a + 'x+' + b + '}{x}=' + a + '+\\dfrac{' + b + '}{x}$.<br>$\\lim\\limits_{x\\to+\\infty}\\overline{C}(x)=\\lim\\limits_{x\\to+\\infty}\\left(' + a + '+\\dfrac{' + b + '}{x}\\right)=' + a + '$ (nghìn đồng).';
+      return tl(c.de(a, b), a, String(a), giai);
+    };
+  }
+  them11('III.1', 'Chi phí trung bình khi số sản phẩm tăng lên vô hạn',
+    '<ul><li>Chi phí trung bình cho một sản phẩm: $\\overline{C}(x)=\\dfrac{C(x)}{x}$.</li><li>Với $C(x)=ax+b$: $\\overline{C}(x)=a+\\dfrac{b}{x}$, mà $\\lim\\limits_{x\\to+\\infty}\\dfrac{b}{x}=0$ nên $\\overline{C}(x)$ dần tới $a$.</li></ul>',
+    'Hiểu', [20, 180], 3, [t1(0), t1(1), t1(2), t1(3)]);
+
+  /* ---- Dạng 2. Ghép nhóm số liệu và tìm tứ phân vị thứ ba ---- */
+  var NC2 = [
+    { dau: 'Trong một đợt kiểm tra vườn ươm, chiều cao (đơn vị: cm) của $35$ cây giống được ghi lại trong bảng sau:', cot: 'Chiều cao (cm)', hang: 'Số cây', a: 30, h: 5, k: 5, duoi: false, tron: 0,
+      hoi: function () { return 'Hoàn thành bảng số liệu ghép nhóm sau. Người ta muốn chọn khoảng $25\\%$ số cây cao nhất để đem trồng trước. Dựa vào bảng ghép nhóm đó, hãy cho biết nên chọn các cây có chiều cao tối thiểu bao nhiêu cm? <b>(Làm tròn kết quả đến hàng đơn vị).</b>'; }, sauBang: true },
+    { dau: 'Khối lượng (đơn vị: gam) của $35$ quả bơ được chọn ngẫu nhiên ở một nhà vườn được ghi lại trong bảng sau:', cot: 'Khối lượng (g)', hang: 'Số quả', a: 200, h: 20, k: 5, duoi: false, tron: 0,
+      hoi: function () { return 'Hoàn thành bảng số liệu ghép nhóm sau và dựa vào đó, trả lời câu hỏi: Nhà vườn muốn chọn khoảng $25\\%$ số quả nặng nhất để bán vào siêu thị. Nhà vườn nên chọn các quả bơ có khối lượng tối thiểu bao nhiêu gam? (Làm tròn kết quả đến hàng đơn vị).'; }, sauBang: true },
+    { dau: 'Số giờ tham gia hoạt động tình nguyện trong một năm của $35$ đoàn viên được ghi lại như sau:', cot: 'Số giờ', hang: 'Số đoàn viên', a: 0, h: 10, k: 5, duoi: true, tron: 1, nhan: '<i>Bảng số liệu ghép nhóm:</i>',
+      hoi: function () { return 'Hãy hoàn thành bảng số liệu ghép nhóm trên và dựa vào đó, hãy xác định số giờ ngưỡng để khen thưởng $25\\%$ đoàn viên có số giờ tình nguyện nhiều nhất (làm tròn kết quả đến chữ số thập phân thứ nhất).'; } },
+    { dau: 'Kết quả bài thi năng khiếu của $35$ thí sinh được ghi lại như sau:', cot: 'Điểm', hang: 'Số thí sinh', a: 40, h: 10, k: 6, duoi: true, tron: 1, thapNhat: 30,
+      hoi: function () { return 'Hãy hoàn thành bảng số liệu ghép nhóm trên và dựa vào đó, hãy xác định điểm chuẩn để chọn $25\\%$ thí sinh có điểm cao nhất vào vòng thi tiếp theo. (Làm tròn đến chữ số thập phân thứ nhất)'; } }];
+  function t2(ci) {
+    return function (r) {
+      var c = NC2[ci], f = K.phanBo(r, c.k, 35, 2, 12), so = [];
+      f.forEach(function (n, i) {
+        var lo = c.a + i * c.h, hi = lo + c.h - 1;
+        if (c.duoi && i === 0) { lo = c.thapNhat != null ? c.thapNhat : 1; hi = c.a + c.h - 1; }
+        for (var j = 0; j < n; j++) so.push(r.so(lo, hi));
+      });
+      so = r.tron(so);
+      var vt = 26.25, cf = 0, k = -1; for (var i = 0; i < c.k; i++) { if (cf + f[i] > vt) { k = i; break; } cf += f[i]; }
+      if (k < 2) K.lai();
+      var a = c.a + k * c.h, Q3 = a + (vt - cf) / f[k] * c.h; if (K.satNguong(Q3, c.tron)) K.lai();
+      var kq = soTL(Q3, c.tron);
+      var hang = []; for (i = 0; i < 4; i++) hang.push(so.slice(i * 10, i * 10 + 10).map(function (x) { return '$' + x + '$'; }));
+      var bangSo = '<div class="ot11-cuon"><table class="ot11-bang ot11-so">' + hang.map(function (h) { return '<tr>' + h.map(function (o) { return '<td>' + o + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
+      var tenNhom = f.map(function (x, i) { return c.duoi && i === 0 ? 'Dưới $' + (c.a + c.h) + '$' : K.khoang(c.a + i * c.h, c.a + (i + 1) * c.h); });
+      var bangTrong = K.bang([[c.cot].concat(tenNhom), [c.hang].concat(f.map(function () { return '&nbsp;'; }))], 90);
+      var bangDu = K.bang([[c.cot].concat(tenNhom), [c.hang].concat(f.map(function (x) { return '$' + x + '$'; }))], 90);
+      var de = c.dau + bangSo + (c.sauBang ? c.hoi() + bangTrong : (c.nhan || '') + bangTrong + c.hoi());
+      var giai = 'Đếm số giá trị thuộc từng nhóm:' + bangDu + 'Chọn $25\\%$ cao nhất nghĩa là tìm tứ phân vị thứ ba $Q_3$. Cỡ mẫu $n=35$, $\\dfrac{3n}{4}=26,25$.<br>' +
+        'Tần số tích luỹ: ' + f.map(function (x, i) { return '$' + f.slice(0, i + 1).reduce(function (s, y) { return s + y; }, 0) + '$'; }).join('; ') + '. Nhóm chứa $Q_3$ là $[' + a + ';' + (a + c.h) + ')$.<br>' +
+        '$Q_3=' + a + '+\\dfrac{26,25-' + cf + '}{' + f[k] + '}\\cdot ' + c.h + '\\approx ' + kq.hien + '$.';
+      return tl(de, kq.da, kq.hien, giai);
+    };
+  }
+  them11('III.2', 'Ghép nhóm số liệu và tìm tứ phân vị thứ ba',
+    '<ul><li>Đếm số giá trị rơi vào từng nhóm $[a;a+h)$ (giá trị bằng $a+h$ thuộc nhóm sau). Tổng các tần số phải bằng cỡ mẫu.</li><li>"$25\\%$ cao nhất / nhiều nhất" ứng với tứ phân vị thứ ba $Q_3$.</li><li>$Q_3=a+\\dfrac{\\dfrac{3n}{4}-cf}{n_m}\\cdot h$, nhóm $[a;a+h)$ là nhóm đầu tiên có tần số tích luỹ vượt $\\dfrac{3n}{4}$, $cf$ là tổng tần số các nhóm đứng trước.</li></ul>',
+    'Vận dụng', [150, 900], 3, [t2(0), t2(1), t2(2), t2(3)]);
+
+  /* ---- Dạng 3. Bài toán thực tế về cấp số cộng ---- */
+  function t3(ci) {
+    return function (r) {
+      var u1, d, n, gia, tron, de, dv;
+      if (ci === 0) { u1 = r.so(15, 30); d = r.so(2, 5); n = r.so(10, 18); gia = 500000; tron = 1; }
+      else if (ci === 1) { u1 = r.so(10, 16); d = r.so(2, 4); n = r.so(12, 20); gia = 15000; tron = 1; }
+      else if (ci === 2) { u1 = r.so(20, 40); d = r.so(2, 4); n = r.so(15, 25); gia = 25000; tron = 0; }
+      else { u1 = r.so(10, 20); d = r.so(3, 5); n = r.so(16, 26); gia = 35000; tron = 1; }
+      var un = u1 + (n - 1) * d, S = n * (u1 + un) / 2, tien = S * gia / 1e6;
+      if (ci === 0 && S % 2) K.lai();
+      if (ci > 0 && K.satNguong(tien, tron)) K.lai();
+      var kq = soTL(tien, tron);
+      var dsSo = '$' + u1 + '$, $' + (u1 + d) + '$, $' + (u1 + 2 * d) + '$, ..., $' + un + '$';
+      if (ci === 0) de = 'Một khán đài có các hàng ghế xếp theo từng bậc, số ghế hàng sau nhiều hơn số ghế hàng trước. Biết rằng số ghế ở các hàng (từ hàng đầu tiên) lần lượt là ' + dsSo + '. Mỗi chiếc ghế có giá $' + K.tien(gia) + '$ đồng. Tính số tiền cần bỏ ra để mua toàn bộ ghế cho khán đài (đơn vị: triệu đồng).';
+      else if (ci === 1) de = 'Một bức tường trang trí được xếp gạch theo từng hàng, hàng sau nhiều hơn hàng trước. Biết rằng số viên gạch ở các hàng (từ hàng đầu tiên) lần lượt là ' + dsSo + '. Mỗi viên gạch có giá $' + K.tien(gia) + '$ đồng. Số tiền cần bỏ ra để mua toàn bộ gạch xây bức tường đó là bao nhiêu triệu đồng? (kết quả làm tròn đến một chữ số thập phân sau dấu phẩy)';
+      else if (ci === 2) de = 'Một trang trại trồng thanh long theo các luống song song với độ dài tăng dần đều. Luống đầu tiên thu hoạch được $' + u1 + '$ kg thanh long, mỗi luống phía sau thu hoạch được nhiều hơn luống ngay trước đó $' + d + '$ kg và luống cuối cùng thu hoạch được $' + un + '$ kg. Chủ trang trại bán thanh long với giá $' + K.tien(gia) + '$ đồng/kg. Nếu bán hết toàn bộ số thanh long thu hoạch được, tổng số tiền chủ trang trại thu về là bao nhiêu triệu đồng (làm tròn kết quả đến hàng đơn vị)?';
+      else de = 'Một nhà vườn trồng khoai lang theo các luống song song với độ dài tăng dần đều. Luống đầu tiên thu hoạch được $' + u1 + '$ kg khoai, mỗi luống phía sau thu hoạch được nhiều hơn luống ngay trước đó $' + d + '$ kg và luống cuối cùng thu hoạch được $' + un + '$ kg khoai. Nhà vườn bán khoai với giá $' + K.tien(gia) + '$ đồng/kg. Nếu bán hết toàn bộ số khoai thu hoạch được, tổng số tiền nhà vườn thu về là bao nhiêu triệu đồng? <i>(làm tròn đến hàng phần mười)</i>';
+      dv = ci < 2 ? (ci === 0 ? 'ghế' : 'viên gạch') : 'kg';
+      var giai = 'Các số ' + (ci < 2 ? 'trên' : 'kg thu hoạch ở các luống') + ' lập thành cấp số cộng có $u_1=' + u1 + '$, $d=' + d + '$, $u_n=' + un + '$.<br>' +
+        '$u_n=u_1+(n-1)d\\Leftrightarrow ' + un + '=' + u1 + '+(n-1)\\cdot ' + d + '\\Leftrightarrow n=' + n + '$.<br>' +
+        'Tổng: $S_{' + n + '}=\\dfrac{' + n + '\\left(' + u1 + '+' + un + '\\right)}{2}=' + S + '$ (' + dv + ').<br>Số tiền: $' + S + '\\cdot ' + K.tien(gia) + '=' + K.tien(S * gia) + '$ đồng $' + (Math.abs(tien - kq.da) < 1e-9 ? '=' : '\\approx') + kq.hien + '$ triệu đồng.';
+      return tl(de, kq.da, kq.hien, giai);
+    };
+  }
+  them11('III.3', 'Bài toán thực tế về cấp số cộng',
+    '<ul><li>Nhận ra cấp số cộng: số hạng đầu $u_1$, công sai $d$ (phần tăng thêm mỗi lần), số hạng cuối $u_n$.</li><li>Tìm số số hạng: $u_n=u_1+(n-1)d\\Rightarrow n$.</li><li>Tổng: $S_n=\\dfrac{n\\left(u_1+u_n\\right)}{2}$, rồi nhân với giá tiền và đổi đơn vị ($1$ triệu $=1\\,000\\,000$ đồng).</li></ul>',
+    'Vận dụng', [60, 420], 3, [t3(0), t3(1), t3(2), t3(3)]);
+
+  /* ---- Dạng 4. Bài toán thực tế về hàm số lượng giác ---- */
+  function t4(ci) {
+    return function (r) {
+      var A, B, de, giai, nghiem = [], tMax, cuoi;
+      if (ci < 2) {
+        A = r.so(2, 5); B = r.so(A + 4, 14); var ph = r.chon([-4, -2, 2, 4, 8, -8]); // phần mười hai của pi
+        var t0 = -3 - ph / 2; for (var k = -3; k <= 4; k++) { var t = t0 + 12 * k; if (t > 0 && t <= 24) nghiem.push(t); }
+        var ham = 'h=' + A + '\\sin\\left(\\dfrac{\\pi t}{6}' + K.cong(ph) + '\\right)+' + B;
+        if (ci === 0) de = 'Mực nước ở một cảng cá thay đổi theo thủy triều. Độ sâu $h$ (mét) của mực nước tại cảng được tính theo thời điểm $t$ (giờ) trong một ngày $(0<t\\le 24)$ bởi công thức $' + ham + '$. Hãy cho biết thời điểm trễ nhất (tính theo giờ) trong ngày mà mực nước có độ sâu là $' + (B - A) + '$ m.';
+        else de = 'Mực nước dưới một cây cầu thay đổi theo thủy triều. Độ sâu $h$ (mét) của mực nước tại đó được tính theo thời điểm $t$ (giờ) trong một ngày $(0<t\\le 24)$ bởi công thức $' + ham + '$. Do gầm cầu thấp, thuyền chở hàng chỉ đi qua gầm cầu an toàn khi mực nước xuống thấp nhất. Hãy cho biết thời điểm trễ nhất trong ngày (tính theo giờ) mà thuyền có thể đi qua gầm cầu.';
+        tMax = Math.max.apply(null, nghiem);
+        giai = (ci === 0 ? 'Độ sâu $h=' + (B - A) + '$' : 'Mực nước thấp nhất khi $\\sin(\\dots)=-1$, khi đó $h=' + (B - A) + '$') + '. Ta có $\\sin\\left(\\dfrac{\\pi t}{6}' + K.cong(ph) + '\\right)=-1\\Leftrightarrow\\dfrac{\\pi t}{6}' + K.cong(ph) + '=-\\dfrac{\\pi}{2}+k2\\pi\\Leftrightarrow t=' + t0 + '+12k$.<br>' +
+          'Với $0<t\\le 24$: $t\\in\\{' + nghiem.join(';') + '\\}$. Thời điểm trễ nhất là $t=' + tMax + '$ (giờ).';
+        if (!nghiem.length) K.lai();
+        return tl(de, tMax, String(tMax), giai);
+      }
+      A = r.so(6, 15); B = r.so(A + 5, A + 18);
+      var m = ci === 2 ? r.chon([3, 6, 4]) : r.chon([4, 6, 3]), c = ci === 3 ? r.chon([1, 2]) : 0, R = ci === 2 ? r.chon([12, 15, 20]) : r.chon([20, 24, 30]);
+      var t1 = c + m / 2; for (var j = 0; j <= 8; j++) { var tt = t1 + 2 * m * j; if (tt >= 0 && tt <= R) nghiem.push(tt); }
+      if (nghiem.length < 2) K.lai();
+      tMax = Math.max.apply(null, nghiem);
+      var goc = ci === 2 ? '\\dfrac{\\pi t}{' + m + '}' : '\\dfrac{\\pi(t-' + c + ')}{' + m + '}', ten = ci === 2 ? 'C' : 'D';
+      de = (ci === 2 ? 'Một khu vui chơi' : 'Một công viên') + ' vừa khánh thành trò chơi Vòng quay ngắm cảnh. Giả sử tại thời điểm $t$ (phút), cabin $' + ten + '$ trên vòng quay cách mặt đất một độ cao được cho bởi công thức $p(t)=' + B + '+' + A + '\\sin\\left(' + goc + '\\right)$ (mét). Biết rằng tại thời điểm $t=0$ thì vòng bắt đầu quay. Trong $' + R + '$ phút đầu tiên $(0\\le t\\le ' + R + ')$, hãy cho biết thời điểm trễ nhất (tính theo phút) mà độ cao của cabin $' + ten + '$ đạt $' + (A + B) + '$ mét.';
+      giai = '$p(t)=' + (A + B) + '\\Leftrightarrow\\sin\\left(' + goc + '\\right)=1\\Leftrightarrow ' + goc + '=\\dfrac{\\pi}{2}+k2\\pi\\Leftrightarrow t=' + K.so(t1) + '+' + (2 * m) + 'k$.<br>' +
+        'Với $0\\le t\\le ' + R + '$: $t\\in\\{' + nghiem.map(function (x) { return K.so(x); }).join(';\\ ') + '\\}$. Thời điểm trễ nhất là $t=' + K.so(tMax) + '$ (phút).';
+      return tl(de, tMax, K.so(tMax), giai);
+    };
+  }
+  them11('III.4', 'Bài toán thực tế về hàm số lượng giác',
+    '<ul><li>$y=A\\sin u+B$ ($A>0$): lớn nhất bằng $B+A$ khi $\\sin u=1$; nhỏ nhất bằng $B-A$ khi $\\sin u=-1$.</li><li>$\\sin u=1\\Leftrightarrow u=\\dfrac{\\pi}{2}+k2\\pi$; $\\sin u=-1\\Leftrightarrow u=-\\dfrac{\\pi}{2}+k2\\pi$.</li><li>Giải ra $t$ theo $k$, rồi thử các giá trị $k$ để $t$ nằm trong khoảng thời gian đề cho; chọn giá trị lớn nhất (trễ nhất).</li></ul>',
+    'Vận dụng', [60, 480], 3, [t4(0), t4(1), t4(2), t4(3)]);
+
+  /* ---- Dạng 5. Bài toán thực tế về cấp số nhân ---- */
+  function t5(ci) {
+    return function (r) {
+      var q, u1, i1, j1, i2, j2, T, tu, dv, tron = 0, de;
+      if (ci === 0) { q = r.chon([1.2, 1.25, 1.5]); u1 = q === 1.5 ? r.chon([32, 48, 64]) : q === 1.25 ? r.chon([64, 128, 192]) : r.chon([100, 125, 150, 200]); i1 = 4; j1 = 1; i2 = 6; j2 = 3; T = r.chon([400, 500, 600, 800]); tu = 4; }
+      else if (ci === 1) { q = r.chon([2, 3, 4]); u1 = r.so(2, 6); i1 = 3; j1 = 2; i2 = 5; j2 = 3; T = r.chon([500, 1000, 2000]); tu = 4; }
+      else if (ci === 2) { q = r.chon([1.25, 1.5, 1.2]); u1 = q === 1.25 ? r.chon([64, 128]) : q === 1.5 ? r.chon([16, 32, 48]) : r.chon([25, 50, 125]); i1 = 4; j1 = 2; i2 = 6; j2 = 4; T = r.chon([300, 500, 800]); tu = 4; }
+      else { q = r.chon([2, 3]); u1 = r.so(2, 6); i1 = 5; j1 = 2; i2 = 8; j2 = 5; T = r.chon([1000, 2000, 5000]); tu = 2; }
+      var U = function (n) { return u1 * Math.pow(q, n - 1); }, S = function (n) { return u1 * (Math.pow(q, n) - 1) / (q - 1); };
+      var D1 = U(i1) - U(j1), D2 = U(i2) - U(j2);
+      var k = 1; while (U(k) <= T + 1e-9) k++;
+      if (k < tu + 2 || k > 16) K.lai();
+      var tong = S(k) - S(tu - 1); if (K.satNguong(tong, 0)) K.lai();
+      var kq = soTL(tong, 0), d1 = K.so(K.tron(D1, 4), 4), d2 = K.so(K.tron(D2, 4), 4);
+      if (Math.abs(D1 * 1e4 - Math.round(D1 * 1e4)) > 1e-6 || Math.abs(D2 * 1e4 - Math.round(D2 * 1e4)) > 1e-6) K.lai();
+      var ten;
+      if (ci === 0) { ten = 'tháng'; de = 'Một cửa hàng có doanh thu các tháng liên tiếp (tính từ lúc mở cửa) lập thành một cấp số nhân với công bội dương. Biết:<br>– Doanh thu tháng thứ $' + i1 + '$ hơn doanh thu tháng thứ $' + j1 + '$ là $' + d1 + '$ triệu đồng.<br>– Doanh thu tháng thứ $' + i2 + '$ hơn doanh thu tháng thứ $' + j2 + '$ là $' + d2 + '$ triệu đồng.<br>Gọi $k$ là tháng đầu tiên có doanh thu vượt quá $' + T + '$ triệu đồng. Tính tổng doanh thu từ tháng thứ $' + tu + '$ đến hết tháng thứ $k$ (đơn vị: triệu đồng, kết quả làm tròn đến hàng đơn vị).'; }
+      else if (ci === 1) { ten = 'tháng'; de = 'Một kênh video trực tuyến có số lượt xem các tháng liên tiếp (tính từ lúc lập kênh) lập thành một cấp số nhân với công bội dương. Biết:<br>– Số lượt xem tháng thứ $' + i1 + '$ hơn số lượt xem tháng thứ $' + j1 + '$ là $' + d1 + '$ nghìn lượt.<br>– Số lượt xem tháng thứ $' + i2 + '$ hơn số lượt xem tháng thứ $' + j2 + '$ là $' + d2 + '$ nghìn lượt.<br>Gọi $k$ là tháng đầu tiên có số lượt xem vượt quá ' + (T === 1000 ? 'một triệu lượt' : T === 2000 ? 'hai triệu lượt' : '$' + T + '$ nghìn lượt') + '. Tính tổng số lượt xem từ tháng thứ $' + tu + '$ đến hết tháng thứ $k$ (đơn vị: nghìn lượt).'; }
+      else if (ci === 2) { ten = 'tuần'; de = 'Bạn ' + r.chon(['Minh', 'Lan', 'Hùng', 'Mai', 'Nam']) + ' bỏ ống heo tiết kiệm. Số tiền bạn bỏ vào ống heo mỗi tuần (tính từ tuần đầu tiên) lập thành cấp số nhân như sau:<br>– Số tiền bỏ vào tuần thứ $' + i1 + '$ nhiều hơn tuần thứ $' + j1 + '$ là $' + d1 + '$ nghìn đồng.<br>– Số tiền bỏ vào tuần thứ $' + i2 + '$ nhiều hơn tuần thứ $' + j2 + '$ là $' + d2 + '$ nghìn đồng.<br>Gọi $k$ là tuần đầu tiên bạn bỏ vào ống heo số tiền vượt quá $' + T + '$ nghìn đồng. Tính tổng số tiền bạn đã bỏ vào ống heo từ tuần thứ $' + tu + '$ đến hết tuần thứ $k$ (đơn vị: nghìn đồng, kết quả làm tròn đến hàng đơn vị).'; }
+      else { ten = 'ngày'; de = 'Một trò chơi trên điện thoại vừa ra mắt. Số lượt tải trò chơi trong từng ngày liên tiếp (tính từ ngày ra mắt, đơn vị: nghìn lượt) lập thành một cấp số nhân. Biết:<br>– Số lượt tải trong ngày thứ $' + i1 + '$ nhiều hơn ngày thứ $' + j1 + '$ là $' + d1 + '$ nghìn lượt.<br>– Số lượt tải trong ngày thứ $' + i2 + '$ nhiều hơn ngày thứ $' + j2 + '$ là $' + d2 + '$ nghìn lượt.<br>Gọi $k$ là ngày đầu tiên có số lượt tải trong ngày vượt quá $' + T + '$ nghìn lượt. Tính tổng số lượt tải từ ngày thứ $' + tu + '$ đến hết ngày thứ $k$ (đơn vị: nghìn lượt).'; }
+      var mu = function (e) { return e === 0 ? 'u_1' : e === 1 ? 'u_1q' : 'u_1q^{' + e + '}'; }, bt = function (i, j) { return mu(i - 1) + '-' + mu(j - 1); };
+      var giai = 'Gọi $u_1$, $q$ là số hạng đầu và công bội: $\\left\\{\\begin{array}{l}' + bt(i1, j1) + '=' + d1 + '\\\\ ' + bt(i2, j2) + '=' + d2 + '\\end{array}\\right.$<br>' +
+        'Chia vế theo vế: $' + (ci === 1 ? 'q(q+1)' : 'q^{' + (i2 - i1) + '}') + '=\\dfrac{' + d2 + '}{' + d1 + '}=' + K.so(K.tron(D2 / D1, 4)) + '\\Rightarrow q=' + K.so(q) + '$, $u_1=' + K.so(u1) + '$.<br>' +
+        '$u_k=' + K.so(u1) + '\\cdot ' + K.so(q) + '^{k-1}>' + T + '$: $u_{' + (k - 1) + '}\\approx ' + K.so(K.tron(U(k - 1), 2)) + '$, $u_{' + k + '}\\approx ' + K.so(K.tron(U(k), 2)) + '$ nên $k=' + k + '$.<br>' +
+        'Tổng cần tìm: $S_{' + k + '}-S_{' + (tu - 1) + '}=\\dfrac{u_1\\left(q^{' + k + '}-1\\right)}{q-1}-\\dfrac{u_1\\left(q^{' + (tu - 1) + '}-1\\right)}{q-1}\\approx ' + kq.hien + '$.';
+      return tl(de, kq.da, kq.hien, giai);
+    };
+  }
+  them11('III.5', 'Bài toán thực tế về cấp số nhân',
+    '<ul><li>$u_n=u_1q^{n-1}$; viết hai điều kiện theo $u_1$ và $q$, rồi <b>chia vế theo vế</b> để triệt tiêu $u_1$ và tìm $q$.</li><li>Tìm $k$ đầu tiên có $u_k$ vượt mức: tính lần lượt $u_n$ (hoặc dùng bảng TABLE của máy tính).</li><li>$S_n=\\dfrac{u_1\\left(q^n-1\\right)}{q-1}$; tổng từ số hạng thứ $m$ đến thứ $k$ bằng $S_k-S_{m-1}$.</li></ul>',
+    'Vận dụng cao', [120, 900], 3, [t5(0), t5(1), t5(2), t5(3)]);
+
+  /* ---- Dạng 6. Tổng của cấp số nhân lùi vô hạn ---- */
+  var TS = [[5, 6], [2, 3], [3, 4], [4, 5], [1, 2], [3, 5], [2, 5]];
+  function hinhConLac(A0) {
+    var W = 360, s = '<svg viewBox="0 0 ' + W + ' 240" class="hinh" style="max-width:360px" role="img" aria-label="Con lắc đơn">', cx = 175, cy = 22, R = 170, g = 34 * Math.PI / 180, g2 = 26 * Math.PI / 180;
+    for (var i = 0; i < 14; i++) s += '<line x1="' + (100 + i * 11) + '" y1="' + cy + '" x2="' + (108 + i * 11) + '" y2="' + (cy - 10) + '" stroke="#1f2a5a" stroke-width="1.4"/>';
+    s += '<line x1="95" y1="' + cy + '" x2="260" y2="' + cy + '" stroke="#1f2a5a" stroke-width="2.4"/>';
+    var bx = cx + R * Math.sin(g), by = cy + R * Math.cos(g), lx = cx - R * Math.sin(g2), ly = cy + R * Math.cos(g2);
+    s += '<line x1="' + cx + '" y1="' + cy + '" x2="' + cx + '" y2="' + (cy + R) + '" stroke="#1f2a5a" stroke-dasharray="4 4"/>' +
+      '<line x1="' + cx + '" y1="' + cy + '" x2="' + lx.toFixed(1) + '" y2="' + ly.toFixed(1) + '" stroke="#1f2a5a" stroke-dasharray="6 5"/>' +
+      '<line x1="' + cx + '" y1="' + cy + '" x2="' + bx.toFixed(1) + '" y2="' + by.toFixed(1) + '" stroke="#1f2a5a" stroke-width="2"/>' +
+      '<path d="M' + lx.toFixed(1) + ',' + ly.toFixed(1) + ' A' + R + ',' + R + ' 0 0 0 ' + bx.toFixed(1) + ',' + by.toFixed(1) + '" fill="none" stroke="#1f2a5a" stroke-dasharray="2 4"/>' +
+      '<path d="M' + cx + ',' + (cy + R + 8) + ' A' + (R + 8) + ',' + (R + 8) + ' 0 0 0 ' + (cx + (R + 8) * Math.sin(g)).toFixed(1) + ',' + (cy + (R + 8) * Math.cos(g)).toFixed(1) + '" fill="none" stroke="#e8590c" stroke-width="3.5"/>' +
+      '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="13" fill="#1f2a5a"/><circle cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="12" fill="none" stroke="#1f2a5a" stroke-dasharray="4 3"/>' +
+      '<text x="' + (bx + 4).toFixed(1) + '" y="' + (by - 22).toFixed(1) + '" font-size="14" font-family="Times New Roman,serif" fill="#1f2a5a">Vị trí thả</text>' +
+      '<text x="' + (lx - 6).toFixed(1) + '" y="' + (ly - 22).toFixed(1) + '" font-size="14" text-anchor="middle" font-family="Times New Roman,serif" fill="#1f2a5a">Lệch cực đại lần 1</text>' +
+      '<text x="' + cx + '" y="' + (cy + R + 32) + '" font-size="14" text-anchor="middle" font-family="Times New Roman,serif" fill="#1f2a5a">Vị trí cân bằng</text>' +
+      '<text x="' + (cx + 88) + '" y="' + (cy + R + 22) + '" font-size="15" font-weight="bold" font-family="Times New Roman,serif" fill="#e8590c">cung ' + A0 + ' cm</text></svg>';
+    return s;
+  }
+  function hinhBong(H, ti) {
+    var s = '<svg viewBox="0 0 400 230" class="hinh" style="max-width:380px" role="img" aria-label="Quả bóng nảy">', y0 = 200, top = 30, x = 44;
+    s += '<line x1="20" y1="' + y0 + '" x2="390" y2="' + y0 + '" stroke="#1f2a5a" stroke-width="2.4"/>';
+    for (var i = 0; i < 20; i++) s += '<line x1="' + (24 + i * 18) + '" y1="' + y0 + '" x2="' + (16 + i * 18) + '" y2="' + (y0 + 9) + '" stroke="#1f2a5a" stroke-width="1.2"/>';
+    s += '<circle cx="' + x + '" cy="' + top + '" r="11" fill="#1f2a5a"/><line x1="' + x + '" y1="' + (top + 13) + '" x2="' + x + '" y2="' + (y0 - 6) + '" stroke="#1f2a5a" stroke-width="2"/><path d="M' + (x - 5) + ',' + (y0 - 14) + ' L' + x + ',' + (y0 - 2) + ' L' + (x + 5) + ',' + (y0 - 14) + ' z" fill="#1f2a5a"/>' +
+      '<text x="' + (x + 18) + '" y="' + (top + 5) + '" font-size="14" font-family="Times New Roman,serif" fill="#1f2a5a">Vị trí thả</text>' +
+      '<text transform="translate(' + (x - 16) + ' ' + ((top + y0) / 2) + ') rotate(-90)" font-size="15" font-weight="bold" text-anchor="middle" font-family="Times New Roman,serif" fill="#e8590c">' + H + ' cm</text>';
+    var h = (y0 - top) * ti, w = 120 * Math.sqrt(ti) + 20;
+    for (var k = 1; k <= 3; k++) {
+      s += '<path d="M' + x.toFixed(1) + ',' + y0 + ' Q' + (x + w / 2).toFixed(1) + ',' + (y0 - 2 * h).toFixed(1) + ' ' + (x + w).toFixed(1) + ',' + y0 + '" fill="none" stroke="#1f2a5a" stroke-dasharray="6 4"/>' +
+        '<circle cx="' + (x + w / 2).toFixed(1) + '" cy="' + (y0 - h - 9).toFixed(1) + '" r="9" fill="none" stroke="#1f2a5a" stroke-dasharray="3 3"/>' +
+        '<text x="' + (x + w / 2 + 12).toFixed(1) + '" y="' + (y0 - h - 22).toFixed(1) + '" font-size="13" font-family="Times New Roman,serif" fill="#1f2a5a">Lần nảy ' + k + '</text>';
+      x += w; h *= ti; w = w * Math.sqrt(ti);
+    }
+    return s + '<text x="' + (x + 10).toFixed(1) + '" y="' + (y0 - 6) + '" font-size="16" fill="#1f2a5a">…</text></svg>';
+  }
+  function t6(lac) {
+    return function (r) {
+      var ts = r.chon(lac ? TS.slice(0, 5) : TS.slice(2)), p = ts[0], q = ts[1], A0 = lac ? r.so(4, 12) * 5 : r.so(6, 20) * 10;
+      var kq = A0 * (q + p) / (q - p); if (Math.abs(kq - Math.round(kq)) > 1e-9) K.lai();
+      var tsT = '\\dfrac{' + p + '}{' + q + '}', de, giai, hinh;
+      if (lac) {
+        de = 'Một con lắc đơn được kéo lệch khỏi vị trí cân bằng sao cho quả nặng cách vị trí cân bằng một cung dài $' + A0 + '$ cm (đo dọc theo cung tròn), rồi thả nhẹ cho dao động. Do ma sát và sức cản của không khí, sau mỗi lần đi qua vị trí cân bằng sang phía bên kia, cung lệch cực đại chỉ còn bằng $' + tsT + '$ cung lệch cực đại của lần ngay trước đó. Gọi $S_n$ là tổng quãng đường quả nặng đã đi được (cả chiều đi và chiều về) tính từ lúc thả ban đầu cho đến khi nó đạt vị trí lệch cực đại lần thứ $n$. Khi $n$ tiến đến vô hạn thì giá trị của $S_n$ tiến đến giá trị nào? (đơn vị: cm)';
+        hinh = hinhConLac(A0);
+        giai = 'Các cung lệch cực đại: $' + A0 + '$; $' + A0 + '\\cdot' + tsT + '$; $' + A0 + '\\cdot\\left(' + tsT + '\\right)^2$; ... Từ một vị trí lệch cực đại đến vị trí lệch cực đại tiếp theo, quả nặng đi hết cung cũ rồi thêm cung mới.<br>' +
+          '$S=' + A0 + '+2\\left[' + A0 + '\\cdot' + tsT + '+' + A0 + '\\cdot\\left(' + tsT + '\\right)^2+\\dots\\right]=' + A0 + '+2\\cdot\\dfrac{' + A0 + '\\cdot' + tsT + '}{1-' + tsT + '}=' + kq + '$ (cm).';
+      } else {
+        de = 'Một quả bóng cao su được thả rơi từ độ cao $' + A0 + '$ cm xuống mặt sàn nằm ngang. Sau mỗi lần chạm sàn, bóng nảy lên theo phương thẳng đứng đến độ cao cực đại chỉ bằng $' + tsT + '$ độ cao cực đại của lần ngay trước đó. Gọi $S_n$ là tổng quãng đường quả bóng đã đi được (cả đi lên và đi xuống) tính từ lúc thả đến khi nó đạt độ cao cực đại sau lần nảy thứ $n$. Khi $n$ tăng lên vô hạn thì $S_n$ tiến đến giá trị nào? (đơn vị: cm). Hình minh họa vẽ tách các lần nảy sang ngang để dễ quan sát.';
+        hinh = hinhBong(A0, p / q);
+        giai = 'Quãng đường rơi lần đầu: $' + A0 + '$ cm. Các độ cao nảy lên: $' + A0 + '\\cdot' + tsT + '$; $' + A0 + '\\cdot\\left(' + tsT + '\\right)^2$; ... mỗi độ cao bóng đi lên rồi rơi xuống (2 lần).<br>' +
+          '$S=' + A0 + '+2\\cdot\\dfrac{' + A0 + '\\cdot' + tsT + '}{1-' + tsT + '}=' + kq + '$ (cm).';
+      }
+      return tl(de, kq, String(kq), giai, hinh);
+    };
+  }
+  them11('III.6', 'Tổng của cấp số nhân lùi vô hạn',
+    '<ul><li>Cấp số nhân lùi vô hạn ($|q|<1$): $S=u_1+u_1q+u_1q^2+\\dots=\\dfrac{u_1}{1-q}$.</li><li>Quả bóng / con lắc: lần đầu đi một đoạn $a$; sau đó mỗi độ cao (cung) mới được đi <b>hai lần</b> (lên và xuống, hoặc đi và về).</li><li>$S=a+2\\cdot\\dfrac{a\\cdot q}{1-q}$ với $q$ là tỉ số giảm.</li></ul>',
+    'Vận dụng', [60, 480], 3, [t6(true), t6(false), t6(true), t6(false)]);
+
+  // thầy (2026-12-07): bỏ 3 dạng trả lời ngắn câu 13-24 (III.4, III.5, III.6)
+  C11 = C11.filter(function (c) { return !/^III\.[456]$/.test(c.dang); });
+  DE_ON_TAP.push({
+    ma: 'L11.ONTAP.HK1.2627', lop: 11, kieu: 'hoanthanh', ten: 'Ôn tập Kiểm tra HK1 26-27', tenNgan: 'Ôn tập Kiểm tra HK1 26-27',
+    moTa: 'Bộ đề ôn tập 76 câu theo nội dung ôn tập của thầy: 48 câu trắc nghiệm, 16 câu đúng sai, 12 câu trả lời ngắn. Mỗi em có một đề riêng, cùng dạng và cùng cách làm.',
+    cau: C11
+  });
+})();
+</script>
+
+<script>
+/* ============================================================
    GIAO DIỆN WEB (học sinh và thầy). Không chứa nội dung dạng toán.
    ============================================================ */
 var S = { token: null, nd: null, tienDo: {}, lam: null, ql: { tab: 'ketqua' } };
@@ -3336,6 +4351,7 @@ function cay() {
     if (!C.bai[d.bai]) { C.bai[d.bai] = []; C.thuTu.push(d.bai); }
     C.bai[d.bai].push(d);
   });
+  (window.DE_ON_TAP || []).forEach(function (d) { lop[d.lop] = lop[d.lop] || { chuong: {}, thuTu: [] }; }); // lớp chỉ có đề ôn tập
   return lop;
 }
 function timCau(maCau) {
@@ -3445,10 +4461,10 @@ function veTrangChu(duong) {
     tieuDe = 'Chọn lớp';
     Object.keys(c).sort().forEach(function (l, i) {
       var ds = DANG_TOAN.filter(function (d) { return String(d.lop) === String(l); }), dc = demCau(ds);
-      muc.push({ bt: l, mau: { 10: 0, 11: 1, 12: 2 }[l] != null ? { 10: 0, 11: 1, 12: 2 }[l] : i % 6, ten: 'Lớp ' + l, mo: c[l].thuTu.length + ' chương · ' + dc.xong + '/' + dc.tong + ' câu đạt 100%', td: dc.pt, di: [l] });
+      muc.push({ bt: l, mau: { 10: 0, 11: 1, 12: 2 }[l] != null ? { 10: 0, 11: 1, 12: 2 }[l] : i % 6, ten: 'Lớp ' + l, mo: c[l].thuTu.length ? c[l].thuTu.length + ' chương · ' + dc.xong + '/' + dc.tong + ' câu đạt 100%' : 'Ôn tập kiểm tra', td: dc.pt, di: [l] });
     });
   } else if (duong.length === 1) {
-    tieuDe = 'Lớp ' + duong[0]; phuDe = 'Chọn chương';
+    tieuDe = 'Lớp ' + duong[0]; phuDe = c[duong[0]].thuTu.length ? 'Chọn chương' : 'Chọn bài ôn tập';
     c[duong[0]].thuTu.slice().sort(function (x, y) { return soThuTuMuc(x, 'Chương') - soThuTuMuc(y, 'Chương'); }).forEach(function (ch, i) {
       var m = /Chương\s+([IVXLC]+|\d+)/i.exec(ch), ds = DANG_TOAN.filter(function (d) { return String(d.lop) === String(duong[0]) && d.chuong === ch; }), dc = demCau(ds);
       muc.push({ bt: m ? m[1] : i + 1, mau: (i + 4) % 6, ten: ch, mo: c[duong[0]].chuong[ch].thuTu.length + ' bài · ' + dc.xong + '/' + dc.tong + ' câu đạt 100%', td: dc.pt, di: duong.concat([ch]) });
@@ -4790,6 +5806,437 @@ function xemLaiBaiOT(r, x) {
     cau.map(function (q, i) { return theLoiGiaiOT(cau, i, tl[i], kq.tung[i]); }).join('');
   x.scrollIntoView({ behavior: 'smooth' });
 }
+</script>
+
+<style>
+.ot11-cuon{position:relative;overflow-x:auto;margin:8px 0;-webkit-overflow-scrolling:touch}
+.ot11-bang{border-collapse:collapse;font-size:14.5px;min-width:100%}
+.ot11-bang th,.ot11-bang td{border:1px solid var(--vien2);padding:6px 8px;text-align:center;white-space:nowrap}
+.ot11-bang th{background:var(--the2);font-weight:700}
+.ot11-bang.ot11-so td{padding:5px 7px;min-width:34px}
+.ht-tuluan{border:1.5px solid #f5b37a;background:#fff4dc;color:#7a4b00;border-radius:14px;padding:10px 14px;margin:0 0 10px;font-size:14.5px;line-height:1.55}
+.ht-lamlai{border:1.5px solid var(--chinh3);background:var(--chinh2);border-radius:14px;padding:10px 14px;margin:0 0 10px;font-size:14.5px}
+.ht-trangthai{border-radius:16px;padding:12px 14px;margin-top:12px;font-weight:700;font-size:16px;display:flex;gap:10px;align-items:center}
+.ht-trangthai.xong{background:var(--dung2);color:var(--dung)}
+.ht-trangthai.chua{background:var(--vang2);color:var(--vang)}
+.ot-luoi button.khoa{background:var(--the2);color:var(--mo);opacity:.55}
+.ot-luoi button.tl-co{box-shadow:inset 0 -5px 0 #f59e0b}
+.ot-pa .katex{font-size:1.02em}
+.ot-pa button>span:last-child{min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;position:relative}
+.ht-nut-lon{font-size:17px;min-height:56px}
+.ht-tiendo td{white-space:nowrap;vertical-align:top}
+.ht-tiendo td.so{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+:root[data-theme="dark"] .ht-tuluan{background:#3a2608;color:#fde3b0;border-color:#8a4a1f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .ht-tuluan{background:#3a2608;color:#fde3b0;border-color:#8a4a1f}}
+</style>
+<script>
+/* ============================================================
+   ĐỀ ÔN TẬP KIỂU "HOÀN THÀNH" (Lớp 11 · Ôn tập Kiểm tra HK1 26-27)
+   - Mỗi học sinh một đề riêng (mã đề sinh từ tài khoản và số lượt).
+   - Bài làm lưu trên máy và trên máy chủ: vào lại làm tiếp (tối đa 8 lần quay lại).
+   - Rời trang khi đang làm câu nào thì câu đó phải giải tự luận nộp thầy.
+   - Điều kiện hoàn thành ẩn với học sinh (xem HT_DAT); chưa đạt thì được làm lại các câu sai 1 lần.
+   ============================================================ */
+var HT_QUAY_LAI = 8, HT_PHIEN = {}, HT_DONG_BO = null;
+var HT_DAT = { tn: 40, ds: 3, tl: 2 }; // TN đúng tối thiểu (trên 48); mỗi dạng đúng sai: số câu đúng cả 4 ý; mỗi dạng trả lời ngắn: số câu đúng
+function laHT(de) { return !!de && de.kieu === 'hoanthanh'; }
+function bamHT(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0); }
+function seedHT(ma, luot) { return 10000000 + bamHT(String(S.nd ? S.nd.tk : '').toLowerCase() + '|' + ma + '|' + luot) % 89999999; }
+function taoDeHT(de, seed) { var cau = taoDeOnTap(de, seed); cau.forEach(function (q, i) { q.dang = de.cau[i].dang; }); return cau; }
+function tenCauHT(cau, i) { return OT_LA_MA[cau[i].phan] + '.' + soThuTuCau(cau, i); }
+/* ---------- chấm: điểm thang 10 (Phần I 3 điểm, Phần II 4 điểm, Phần III 3 điểm) và điều kiện hoàn thành ---------- */
+function chamHT(cau, tl) {
+  var kq = chamDeOT(cau, tl), p = kq.phan, dsTram = 0, dang = {};
+  cau.forEach(function (q, i) { var c = kq.tung[i]; if (q.loai === 'ds') dsTram += c.tram; var d = dang[q.dang] = dang[q.dang] || { dung: 0, n: 0 }; d.n++; if (c.dung) d.dung++; });
+  kq.tram = Math.round(300 * p[1].dung / Math.max(1, p[1].n) + 400 * dsTram / (100 * Math.max(1, p[2].n)) + 300 * p[3].dung / Math.max(1, p[3].n));
+  var dat = p[1].dung >= HT_DAT.tn;
+  Object.keys(dang).forEach(function (k) { if (/^II\./.test(k) && dang[k].dung < HT_DAT.ds) dat = false; if (/^III\./.test(k) && dang[k].dung < HT_DAT.tl) dat = false; });
+  kq.dang = dang; kq.dat = dat;
+  return kq;
+}
+/* ---------- lưu bài: trên máy + máy chủ ---------- */
+function goiAnHT(fn) { var a = [].slice.call(arguments); return goi.apply(null, a).catch(function () { return null; }); }
+function docLuuHT(ma) { try { return JSON.parse(doc(khoaLuuOT(ma)) || 'null'); } catch (e) { return null; } }
+function banLuuHT(O) {
+  var ph = O.phien || []; if (ph.length && !O.xong && O.phienMo) ph[ph.length - 1][1] = Math.max(0, Math.round(Date.now() / 1000) - ph[ph.length - 1][0]);
+  return { ht: 1, ma: O.ma, luot: O.luot, seed: O.seed, tl: O.tl, cur: O.cur, giay: Math.round((Date.now() - O.batDau) / 1000), soDaLam: soDaLamHT(O), tgc: O.tgc.map(function (x) { return Math.round(x * 10) / 10; }),
+    roi: O.roi, roiLuc: O.roiLuc || 0, luc: Date.now(), tuLuan: O.tuLuan, soLanVao: O.soLanVao, vao: O.vao, vong: O.vong, lamLai: O.lamLai || null, kq1: O.kq1 || null, nhacNhanh: O.nhacNhanh == null ? null : O.nhacNhanh,
+    xong: !!O.xong, ketQua: O.ketQua || null, tong: O.cau.length, phien: O.phien || [] };
+}
+function soDaLamHT(O) { return O.cau.filter(function (q, i) { return daLamOT(q, O.tl[i]); }).length; }
+function guiMayChuHT(ban, ngay) {
+  if (!S.token || S.nd.vaiTro === 'thay') return;
+  if (HT_DONG_BO) { clearTimeout(HT_DONG_BO); HT_DONG_BO = null; }
+  var gui = function () { HT_DONG_BO = null; goiAnHT('luuBaiOnTap', S.token, ban.ma, ban); };
+  if (ngay) gui(); else HT_DONG_BO = setTimeout(gui, 6000);
+}
+function luuHT(O, ngay) {
+  if (!O) return; if (!O.xong) dongHoOT(O);
+  var ban = banLuuHT(O); luu(khoaLuuOT(O.ma), JSON.stringify(ban)); guiMayChuHT(ban, ngay);
+}
+window.addEventListener('pagehide', function () {
+  var O = S.ot; if (!O || !laHT(O.de) || O.xong || !S.token || S.nd.vaiTro === 'thay' || !window.API_URL) return;
+  try { fetch(window.API_URL, { method: 'POST', keepalive: true, credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'luuBaiOnTap', args: [S.token, O.ma, banLuuHT(O)] }) }); } catch (e) {}
+});
+/* ---------- trang Lớp: nút đề ---------- */
+(function () {
+  var cu = window.mucOnTap;
+  window.mucOnTap = function (lop, duong) {
+    return cu(lop, duong).map(function (m) {
+      var de = timDeOT(m.ontap); if (!laHT(de)) return m;
+      var dang = docLuuHT(de.ma), td = S.tienDo[de.ma];
+      m.bt = 'HK'; m.mo = de.cau.length + ' câu · đề riêng cho từng em · lưu bài, vào lại làm tiếp' + (dang && !dang.xong ? ' · <b>đang làm dở ' + dang.soDaLam + '/' + de.cau.length + '</b>' : '');
+      m.nhan = td ? '<span class="ot-chip-diem">' + diemVN(td[0] * 10) + ' đ</span>' : '';
+      return m;
+    });
+  };
+})();
+/* ---------- trang giới thiệu ---------- */
+(function () {
+  var cu = window.veOnTap;
+  window.veOnTap = function (ma, duong) {
+    var de = timDeOT(ma); if (!laHT(de)) return cu(ma, duong);
+    thanhKiHieu(false); dungGioOT(); S.lam = null;
+    var veTrang = function (dang, dangTai) {
+      var dem = { 1: 0, 2: 0, 3: 0 }; de.cau.forEach(function (c) { dem[c.phan]++; });
+      var conLai = dang ? Math.max(0, HT_QUAY_LAI - Math.max(0, (dang.soLanVao || 1) - 1)) : HT_QUAY_LAI;
+      var h = dauTrang() + '<div class="duong-dan"><a id="ot-ve">‹ Lớp ' + esc(de.lop) + '</a></div>' +
+        '<h2 class="tieu-de">' + esc(de.ten) + '</h2><p class="phu-de">' + esc(de.moTa) + '</p>';
+      if (dang && !dang.xong) {
+        h += '<div class="the" style="border:2px solid var(--chinh)"><b style="font-size:17px">Em đang làm dở bài này</b>' +
+          '<p style="margin:6px 0 0">Đã làm <b>' + dang.soDaLam + '/' + de.cau.length + ' câu</b>' + (dang.vong === 2 ? ' (đang làm lại các câu sai)' : '') + '. Bấm nút dưới để <b>làm tiếp từ câu đang dở</b>, các câu đã làm vẫn được giữ nguyên.</p>' +
+          '<div class="ot-tien-do" style="margin-top:10px"><i style="width:' + Math.round(100 * dang.soDaLam / de.cau.length) + '%"></i></div>' +
+          '<p class="mo nho" style="margin:6px 0 0">Em còn <b>' + conLai + '</b> lần thoát ra rồi vào lại làm tiếp.</p>' +
+          '<div class="hang-nut"><button class="nut ht-nut-lon rong" id="ot-tiep">' + ic('tiep') + 'Tiếp tục làm bài (câu ' + tenCauHT(taoDeHT(de, dang.seed), dang.cur || 0) + ')</button></div></div>';
+      }
+      h += '<div class="the"><b>Cấu trúc đề</b><table class="ot-cau-truc"><tr><th>Phần</th><th>Số câu</th></tr>' +
+        '<tr><td><b>I.</b> Trắc nghiệm 4 phương án</td><td>' + dem[1] + '</td></tr><tr><td><b>II.</b> Đúng sai (mỗi câu 4 ý)</td><td>' + dem[2] + '</td></tr><tr><td><b>III.</b> Trả lời ngắn</td><td>' + dem[3] + '</td></tr></table>' +
+        '<p class="mo nho" style="margin:10px 0 0">Em làm lần lượt từng câu. Bài làm <b>được lưu tự động</b>: em có thể thoát ra, lần sau đăng nhập vào lại sẽ <b>làm tiếp</b> (không quá ' + HT_QUAY_LAI + ' lần). Làm xong bấm <b>Nộp bài</b>.</p>' +
+        '<p class="mo nho" style="margin:8px 0 0">' + icOT('gio') + ' Web ghi lại <b>thời gian làm từng câu</b>. Nếu em <b>rời khỏi trang</b> (chuyển tab, mở ứng dụng khác, thoát ra) khi đang làm câu nào thì <b>câu đó em phải giải tự luận ra giấy và nộp cho thầy</b>.</p>' +
+        (dang && dang.xong && dang.ketQua ? '<p style="margin:10px 0 0">Lượt gần nhất: <span class="ot-chip-diem">' + diemVN(dang.ketQua.tram) + ' điểm</span> ' + (dang.ketQua.dat ? '<span class="ot-chip-diem">Đã hoàn thành</span>' : '') + '</p>' : '') +
+        (dangTai ? '<p class="mo nho" style="margin:8px 0 0">Đang kiểm tra bài làm đã lưu…</p>' : '') +
+        '<div class="hang-nut">' + (dang && !dang.xong ? '' : (dang && dang.xong ? '<button class="nut phu" id="ot-xem">' + ic('tailieu') + 'Xem lại kết quả lượt trước</button>' : '') + '<button class="nut" id="ot-moi"' + (dangTai ? ' disabled' : '') + '>' + ic('tiep') + (dang && dang.xong ? 'Làm đề mới' : 'Bắt đầu làm bài') + '</button>') + '</div></div>';
+      app.innerHTML = h; ganDau(); window.scrollTo(0, 0);
+      document.getElementById('ot-ve').onclick = function () { veTrangChu(duong); };
+      var t = document.getElementById('ot-tiep'); if (t) t.onclick = function () { batDauHT(de, duong, dang); };
+      var m = document.getElementById('ot-moi'); if (m) m.onclick = function () { batDauHT(de, duong, null, dang ? (dang.luot || 1) + 1 : 1); };
+      var x = document.getElementById('ot-xem'); if (x) x.onclick = function () { moLaiKetQuaHT(de, duong, dang); };
+    };
+    var local = docLuuHT(ma); veTrang(local, true);
+    if (!S.token || S.nd.vaiTro === 'thay') return veTrang(local, false);
+    goiAnHT('layBaiOnTap', S.token, ma).then(function (kq) {
+      if (!document.getElementById('ot-ve') || S.ot && S.ot.dangLam) return;
+      var sv = kq && kq.duLieu, chon = local;
+      if (sv && (!local || (sv.luot || 1) > (local.luot || 1) || ((sv.luot || 1) === (local.luot || 1) && (sv.luc || 0) > (local.luc || 0)))) { chon = sv; luu(khoaLuuOT(ma), JSON.stringify(sv)); }
+      veTrang(chon, false);
+    });
+  };
+})();
+/* ---------- bắt đầu / làm tiếp ---------- */
+function batDauHT(de, duong, dang, luot) {
+  var ma = de.ma; luot = dang ? dang.luot || 1 : luot || 1;
+  var seed = dang ? dang.seed : seedHT(ma, luot), cau = taoDeHT(de, seed);
+  var O = S.ot = { ma: ma, de: de, duong: duong, seed: seed, luot: luot, cau: cau, ht: true,
+    tl: dang ? dang.tl : cau.map(function (q) { return q.loai === 'ds' ? [null, null, null, null] : q.loai === 'tn' ? null : ''; }),
+    cur: dang ? dang.cur || 0 : 0, batDau: dang ? Date.now() - (dang.giay || 0) * 1000 : Date.now(), xong: false,
+    tgc: dang && dang.tgc ? dang.tgc : cau.map(function () { return 0; }), roi: dang && dang.roi ? dang.roi : [], moc: 0, roiLuc: 0, dangLam: false,
+    tuLuan: dang && dang.tuLuan ? dang.tuLuan : [], soLanVao: dang ? dang.soLanVao || 1 : 0, vao: Date.now(), vong: dang ? dang.vong || 1 : 1, lamLai: dang ? dang.lamLai : null, kq1: dang ? dang.kq1 : null, nhacNhanh: dang && dang.nhacNhanh != null ? dang.nhacNhanh : null };
+  O.truocHT = O.cur;
+  O.cNhin = O.cur;
+  var moiPhien = !HT_PHIEN[ma + '|' + luot]; HT_PHIEN[ma + '|' + luot] = 1;
+  O.phien = dang && dang.phien ? dang.phien : [];
+  if (moiPhien) { O.soLanVao++; O.phien.push([Math.round(Date.now() / 1000), 0]); }
+  O.phienMo = true;
+  var thoatCau = null;
+  if (dang && dang.luc) { // em thoát khỏi bài rồi vào lại
+    var tu = dang.roiLuc || dang.luc, d = Math.round((Date.now() - tu) / 1000);
+    if (d >= OT_THOAT_TOI_THIEU) { O.roi.push([dang.cur || 0, Math.round(tu / 1000), d, 't']); thoatCau = dang.cur || 0; themTuLuanHT(O, thoatCau); }
+  }
+  if (dang && O.soLanVao - 1 > HT_QUAY_LAI) { // đã hết lượt quay lại: nộp phần đã làm
+    luuHT(O, true);
+    return hopThoai('<p><b>Em đã dùng hết ' + HT_QUAY_LAI + ' lần quay lại.</b></p><p>Bài được nộp với những câu em đã làm.</p>', ['Xem kết quả']).then(function () { nopBaiHT(); });
+  }
+  luuHT(O, true); veOtLam();
+  if (thoatCau != null) nhacTuLuanHT(O, thoatCau, true);
+  else if (dang && O.soLanVao - 1 === HT_QUAY_LAI && moiPhien) hopThoai('<p><b>Đây là lần quay lại cuối cùng.</b></p><p>Lần này em cố làm xong và nộp bài nhé. Nếu thoát ra nữa, bài sẽ được nộp với những câu đã làm.</p>', ['Em đã hiểu']);
+}
+function themTuLuanHT(O, i) { if (O.tuLuan.indexOf(i) < 0) O.tuLuan.push(i); }
+function nhacTuLuanHT(O, i, thoat) {
+  hopThoai('<p><b>Câu ' + tenCauHT(O.cau, i) + ': do câu này bạn ' + (thoat ? 'thoát khỏi bài' : 'rời app') + ', có dấu hiệu gian lận nên phải trình bày tự luận câu này nộp cho thầy!</b></p><p class="mo nho">Khi nộp bài, web sẽ liệt kê lại các câu em cần giải tự luận.</p>', ['Em đã hiểu']);
+}
+/* câu đúng mà làm nhanh hơn thời gian tối thiểu: chỉ nhắc 1 lần, ở câu đầu tiên em phạm vào; sau đó máy tự ghi lại */
+function kiemNhanhHT(O, i) {
+  var kh = 'toan_ot_nhanh_' + (S.nd ? S.nd.tk : '') + '_' + O.ma;
+  if (O.nhacNhanh == null && doc(kh)) O.nhacNhanh = -1;
+  if (O.nhacNhanh != null || i == null || !O.cau[i] || !daLamOT(O.cau[i], O.tl[i])) return;
+  var c = chamCauOT(O.cau[i], O.tl[i]), dung = O.cau[i].loai === 'ds' ? c.tram >= 100 : c.dung;
+  if (!dung || (O.tgc[i] || 0) >= khungTgOT(O.de.cau[i])[0]) return;
+  O.nhacNhanh = i; luu(kh, '1'); luuHT(O, true);
+  hopThoai('<p><b>Xét thời gian giải câu vừa rồi, bạn có dấu hiệu gian lận.</b></p><p>Những lần sau Thầy sẽ không nhắc nữa, mà máy sẽ tự động ghi lại. Các bài sau bạn làm cho nghiêm túc.</p>', ['Em đã hiểu']);
+}
+/* ---------- rời trang ---------- */
+(function () {
+  var cu = window.nhacRoiOT;
+  window.nhacRoiOT = function (n) {
+    var O = S.ot; if (!O || !laHT(O.de)) return cu(n);
+    var e = O.roi[O.roi.length - 1], i = e ? e[0] : O.cur;
+    themTuLuanHT(O, i); luuHT(O, true);
+    if (O.cur === i) { var b = document.getElementById('ht-tl-bao'); if (b) b.style.display = ''; }
+    nhacTuLuanHT(O, i, false);
+  };
+  var cuLuu = window.luuDangLamOT;
+  window.luuDangLamOT = function () { var O = S.ot; if (O && laHT(O.de)) { if (!O.xong) luuHT(O, false); return; } return cuLuu(); };
+})();
+/* ---------- làm từng câu ---------- */
+function dsDuocLamHT(O) { if (O.vong === 2 && O.lamLai) return O.lamLai; var a = []; for (var i = 0; i < O.cau.length; i++) a.push(i); return a; }
+(function () {
+  var cu = window.veOtLam;
+  window.veOtLam = function () {
+    var O = S.ot; if (!O || !laHT(O.de)) return cu();
+    cu();
+    var truoc0 = O.truocHT; O.truocHT = O.cur;
+    if (truoc0 != null && truoc0 !== O.cur) setTimeout(function () { kiemNhanhHT(O, truoc0); }, 50);
+    var ds = dsDuocLamHT(O), vt = ds.indexOf(O.cur), q = O.cau[O.cur], the = app.querySelector('.the');
+    // thanh tiến độ và nút: theo danh sách câu được làm (làm lại chỉ các câu sai)
+    var daLam = ds.filter(function (i) { return daLamOT(O.cau[i], O.tl[i]); }).length;
+    var td = app.querySelector('.ot-tien-do i'); if (td) td.style.width = Math.round(100 * daLam / ds.length) + '%';
+    var sm = app.querySelector('#ot-cac-cau small'); if (sm) sm.textContent = 'Đã làm ' + daLam + '/' + ds.length;
+    var truoc = document.getElementById('ot-truoc'), sau = document.getElementById('ot-sau'), nop2 = document.getElementById('ot-nop2');
+    if (truoc) { truoc.disabled = vt <= 0; truoc.onclick = function () { if (vt > 0) { O.cur = ds[vt - 1]; luuHT(O); veOtLam(); window.scrollTo(0, 0); } }; }
+    var cuoi = vt === ds.length - 1;
+    if (sau && cuoi) { sau.outerHTML = '<button class="nut xanh" id="ot-nop2">Nộp bài</button>'; document.getElementById('ot-nop2').onclick = xinNopHT; }
+    else if (sau) sau.onclick = function () { O.cur = ds[vt + 1]; luuHT(O); veOtLam(); window.scrollTo(0, 0); };
+    if (nop2 && !cuoi) { nop2.outerHTML = '<button class="nut phu" id="ot-sau">Câu sau ›</button>'; document.getElementById('ot-sau').onclick = function () { O.cur = ds[vt + 1]; luuHT(O); veOtLam(); window.scrollTo(0, 0); }; }
+    var nop2b = document.getElementById('ot-nop2'); if (nop2b) nop2b.onclick = xinNopHT;
+    var nop = document.getElementById('ot-nop'); if (nop) nop.onclick = xinNopHT;
+    if (!cuoi) { var tb = app.querySelector('.thong-bao.vang'); if (tb && nop) { tb.remove(); nop.parentNode.remove(); } }
+    else if (!nop) { var hn = document.createElement('div'); hn.innerHTML = '<div class="thong-bao vang">' + ic('co') + '<span>Đây là câu cuối' + (O.vong === 2 ? ' cần làm lại' : '') + '. Em bấm <b>Các câu</b> để xem lại, rồi bấm <b>Nộp bài</b>.</span></div><div class="hang-nut"><button class="nut xanh rong" id="ot-nop">' + ic('dung') + 'Nộp bài</button></div>'; the.after(hn); document.getElementById('ot-nop').onclick = xinNopHT; }
+    document.getElementById('ot-cac-cau').onclick = moBangCauHT;
+    document.getElementById('ot-ve').onclick = function () { luuHT(O, true); O.phienMo = false; dungTheoDoiOT(O); dungGioOT(); veOnTap(O.ma, O.duong); };
+    // thông báo trên câu
+    var them = '<div class="ht-tuluan" id="ht-tl-bao"' + (O.tuLuan.indexOf(O.cur) >= 0 ? '' : ' style="display:none"') + '>' + ic('co') + ' <b>Do câu này bạn rời app, có dấu hiệu gian lận nên phải trình bày tự luận câu này nộp cho thầy!</b></div>';
+    if (O.vong === 2) them += '<div class="ht-lamlai"><b>Làm lại câu sai (' + (vt + 1) + '/' + ds.length + ')</b><div class="ot-kt" style="margin-top:8px"><b class="tde">Công thức cần nhớ</b>' + tex(O.de.cau[O.cur].kienThuc) + '</div></div>';
+    the.insertAdjacentHTML('afterbegin', them);
+    var chip = app.querySelector('.ot-dau-cau .chip-hang'); if (chip) chip.insertAdjacentHTML('beforeend', '<span class="chip">' + (O.cur + 1) + '/' + O.cau.length + '</span>');
+    var dd = app.querySelector('.duong-dan span:last-child'); if (dd) dd.textContent = 'Mã đề ' + O.seed + ' · đã lưu';
+    // TLN: lưu khi gõ (đã có), thêm lưu máy chủ sau mỗi lần chọn
+  };
+})();
+function moBangCauHT() {
+  var O = S.ot, ds = dsDuocLamHT(O), b = document.getElementById('ot-bang');
+  b.innerHTML = '<div class="the" style="margin:auto;max-width:560px;width:calc(100% - 24px)"><div style="display:flex;justify-content:space-between;align-items:center"><b>Các câu' + (O.vong === 2 ? ' cần làm lại' : '') + '</b><button class="nut nhe" id="ht-dong">Đóng</button></div>' +
+    '<div class="ot-chu-giai"><span><i style="background:#10b981"></i>Đã làm</span><span><i style="background:#ef4444"></i>Chưa làm</span>' + (O.tuLuan.length ? '<span><i style="background:#f59e0b"></i>Gạch cam: câu phải giải tự luận</span>' : '') + '</div>' +
+    luoiCauOT(O.cau, function (i) {
+      if (ds.indexOf(i) < 0) return { cls: 'khoa', ten: 'không cần làm lại' };
+      var x = daLamOT(O.cau[i], O.tl[i]); return { cls: (x ? 'co' : 'chua') + (O.tuLuan.indexOf(i) >= 0 ? ' tl-co' : ''), ten: x ? 'đã làm' : 'chưa làm' };
+    }, O.cur) + '<div class="hang-nut"><button class="nut xanh rong" id="ht-nop3">' + ic('dung') + 'Nộp bài</button></div></div>';
+  b.style.cssText = 'display:flex;position:fixed;inset:0;z-index:50;background:rgba(15,20,40,.45);overflow:auto;padding:20px 0';
+  var dong = function () { b.style.display = 'none'; b.innerHTML = ''; };
+  b.onclick = function (e) { if (e.target === b) dong(); };
+  document.getElementById('ht-dong').onclick = dong;
+  b.querySelectorAll('.ot-luoi button').forEach(function (x) { var i = Number(x.getAttribute('data-i')); if (ds.indexOf(i) < 0) { x.disabled = true; return; } x.onclick = function () { dong(); O.cur = i; luuHT(O); veOtLam(); window.scrollTo(0, 0); }; });
+  document.getElementById('ht-nop3').onclick = function () { dong(); xinNopHT(); };
+}
+function xinNopHT() {
+  if (S.ot && S.ot.nhacNhanh == null) { luuHT(S.ot); kiemNhanhHT(S.ot, S.ot.cur); if (S.ot.nhacNhanh != null) return; }
+  var O = S.ot, ds = dsDuocLamHT(O), chua = ds.filter(function (i) { return !daLamOT(O.cau[i], O.tl[i]); }).map(function (i) { return tenCauHT(O.cau, i); });
+  var noi = chua.length ? '<p><b>Em còn ' + chua.length + ' câu chưa làm xong:</b></p><p class="mo">' + chua.slice(0, 40).join(', ') + (chua.length > 40 ? ', …' : '') + '</p><p>Câu chưa làm tính là sai. Em vẫn nộp bài?</p>' : '<p><b>Nộp bài?</b></p><p>Sau khi nộp không sửa được nữa.</p>';
+  hopThoai(noi, chua.length ? ['Làm tiếp', 'Nộp bài'] : ['Nộp bài', 'Xem lại']).then(function (k) {
+    if ((chua.length && k === 1) || (!chua.length && k === 0)) nopBaiHT();
+    else if (chua.length) { O.cur = ds.filter(function (i) { return !daLamOT(O.cau[i], O.tl[i]); })[0]; veOtLam(); }
+  });
+}
+/* ---------- nộp bài ---------- */
+function nopBaiHT() {
+  var O = S.ot; dungGioOT(); if (O.roiLuc) kiemRoiOT(); dungTheoDoiOT(O);
+  var kq = chamHT(O.cau, O.tl), lan = O.vong;
+  O.giay = Math.round((Date.now() - O.batDau) / 1000); O.kq = kq; O.tab = null;
+  var conLamLai = lan === 1 && !kq.dat;
+  if (lan === 1) O.kq1 = { tram: kq.tram, dat: kq.dat, tl: JSON.parse(JSON.stringify(O.tl)) };
+  O.xong = !conLamLai || true; // dừng làm bài (nếu được làm lại thì mở lại khi em bấm)
+  O.ketQua = { tram: kq.tram, dat: kq.dat, lan: lan, conLamLai: conLamLai };
+  O.dangLam = false;
+  luuHT(O, true); O.phienMo = false;
+  var soSai = kq.tung.filter(function (c) { return !c.dung; }).length;
+  var gui = { maCau: O.ma, tenCau: O.de.tenNgan + (lan === 2 ? ' (làm lại câu sai)' : ''), muc: Math.round(kq.tram / 10), cach: 'day', soGoiY: 0, xemTB: 0, soSai: soSai,
+    chuaXong: O.cau.some(function (q, i) { return !daLamOT(q, O.tl[i]); }), seed: O.seed, giay: O.giay,
+    chiTiet: JSON.stringify({ v: 1, ot: 1, ht: 1, lan: lan, dat: kq.dat ? 1 : 0, diem: kq.tram / 100, tl: O.tl, dc: kq.tung.map(function (c) { return c.tram; }),
+      tgc: O.tgc.map(function (x) { return Math.round(x); }), roi: O.roi, tuLuan: O.tuLuan, nhacNhanh: O.nhacNhanh, lamLai: O.lamLai || null, tl1: lan === 2 && O.kq1 ? O.kq1.tl : undefined }) };
+  veKetQuaHT();
+  function guiDi() {
+    var tt = document.getElementById('trang-thai-luu'); if (!tt) return;
+    tt.innerHTML = '<span class="mo">Đang lưu kết quả…</span>';
+    goi('guiKetQua', S.token, gui).then(function (r) {
+      var t2 = document.getElementById('trang-thai-luu');
+      if (r.khongGhi) { if (t2) t2.innerHTML = '<span class="mo">Tài khoản giáo viên: làm thử, không ghi kết quả.</span>'; return; }
+      S.tienDo = r.tienDo || S.tienDo; if (t2) t2.innerHTML = '<span class="mo">Đã lưu kết quả.</span>';
+    }).catch(function (e) {
+      var t2 = document.getElementById('trang-thai-luu'); if (!t2) return;
+      t2.innerHTML = '<span class="loi">Chưa lưu được (' + esc(e.message) + ').</span> <button class="nut nhe" id="luu-lai">Lưu lại</button>';
+      document.getElementById('luu-lai').onclick = guiDi;
+    });
+  }
+  guiDi();
+}
+function batDauLamLaiHT() {
+  var O = S.ot, sai = []; O.kq.tung.forEach(function (c, i) { if (!c.dung) sai.push(i); });
+  sai.forEach(function (i) { var q = O.cau[i]; O.tl[i] = q.loai === 'ds' ? [null, null, null, null] : q.loai === 'tn' ? null : ''; });
+  O.vong = 2; O.lamLai = sai; O.xong = false; O.ketQua = null; O.cur = sai[0]; O.cNhin = O.cur; O.batDau = Date.now() - (O.giay || 0) * 1000;
+  luuHT(O, true); veOtLam(); window.scrollTo(0, 0);
+}
+function moLaiKetQuaHT(de, duong, dang) {
+  var cau = taoDeHT(de, dang.seed);
+  S.ot = { ma: de.ma, de: de, duong: duong, seed: dang.seed, luot: dang.luot || 1, cau: cau, ht: true, tl: dang.tl, tgc: dang.tgc || [], roi: dang.roi || [], tuLuan: dang.tuLuan || [],
+    soLanVao: dang.soLanVao, vao: dang.vao, vong: dang.vong || 1, lamLai: dang.lamLai, kq1: dang.kq1, xong: true, giay: dang.giay, ketQua: dang.ketQua, cur: 0 };
+  S.ot.kq = chamHT(cau, dang.tl); veKetQuaHT();
+}
+/* ---------- kết quả ---------- */
+function veKetQuaHT() {
+  var O = S.ot, k = O.kq, kqT = O.ketQua || { tram: k.tram, dat: k.dat, lan: O.vong, conLamLai: false }, p = k.phan, conLamLai = kqT.conLamLai;
+  var soSai = k.tung.filter(function (c) { return !c.dung; }).length, xemGiai = !conLamLai;
+  var h = dauTrang() + '<div class="duong-dan"><a id="ot-ve">‹ Lớp ' + esc(O.de.lop) + '</a><span class="ngan">·</span><span>Mã đề ' + esc(O.seed) + '</span></div>' +
+    '<div class="the"><div class="the-diem">' + vongDiemOT(k.tram) + '<div style="flex:1;min-width:170px"><div class="ot-diem-lon">' + diemVN(k.tram) + ' <small>/ 10 điểm</small></div>' +
+    '<div class="mo nho" style="margin-top:6px">' + (O.vong === 2 ? 'Kết quả sau khi làm lại các câu sai' : 'Kết quả lần nộp đầu') + ' · thời gian ' + chuoiGio(O.giay || 0) + '</div><p id="trang-thai-luu" class="nho" style="margin:8px 0 0"></p></div></div>' +
+    (kqT.dat ? '<div class="ht-trangthai xong">' + ic('dung') + 'Em đã hoàn thành bài ôn tập. Giỏi lắm!</div>'
+      : '<div class="ht-trangthai chua">' + ic('co') + (conLamLai ? 'Em chưa hoàn thành bài ôn tập. Em xem lại công thức rồi làm lại các câu sai nhé (được làm lại 1 lần).' : 'Em chưa hoàn thành bài ôn tập. Em xem lời giải, trình bày tự luận các câu sai nộp thầy rồi làm đề mới nhé.') + '</div>') +
+    '<table class="ot-bang-diem"><tr><td>Phần I · Trắc nghiệm: đúng ' + p[1].dung + '/' + p[1].n + ' câu</td></tr><tr><td>Phần II · Đúng sai: đúng cả 4 ý ' + p[2].dung + '/' + p[2].n + ' câu</td></tr><tr><td>Phần III · Trả lời ngắn: đúng ' + p[3].dung + '/' + p[3].n + ' câu</td></tr></table>' +
+    '<p class="ot-phan-ten" style="margin-top:14px">Bảng kết quả từng câu' + (xemGiai ? ' (bấm số câu để xem lời giải)' : '') + '</p>' +
+    '<div class="ot-chu-giai"><span><i style="background:#10b981"></i>Đúng</span><span><i style="background:#f59e0b"></i>Đúng một phần</span><span><i style="background:#ef4444"></i>Sai hoặc bỏ trống</span></div>' +
+    luoiCauOT(O.cau, function (i) { var c = k.tung[i]; return { cls: (c.dung ? 'kq-dung' : c.tram > 0 ? 'kq-mot' : 'kq-sai') + (O.tuLuan.indexOf(i) >= 0 ? ' tl-co' : ''), ten: c.dung ? 'đúng' : 'sai' }; }) +
+    '<div class="hang-nut">' + (conLamLai ? '<button class="nut ht-nut-lon" id="ht-lamlai">' + ic('lamlai') + 'Làm lại ' + soSai + ' câu sai</button>' : '<button class="nut" id="ot-lai">' + ic('lamlai') + 'Làm đề mới</button>') +
+    '<button class="nut phu" id="ot-ve2">Về Lớp ' + esc(O.de.lop) + '</button></div></div>';
+  var dsTL = O.dsTL = canTuLuanHT(O, conLamLai);
+  if (dsTL.length) h += '<div class="the" style="border:1.5px solid #f5b37a"><b style="font-size:16px">Các câu em phải trình bày tự luận ra giấy nộp thầy (' + dsTL.length + ' câu)</b>' +
+    '<p class="mo nho" style="margin:4px 0 8px">Gồm <b>tất cả</b> các câu em rời app khi đang làm hoặc làm quá nhanh' + (conLamLai ? '' : ', và <b>mỗi dạng 1 câu</b> trong các câu em làm sai') + '. Em chép đề, trình bày lời giải đầy đủ rồi nộp cho thầy.</p>' +
+    dsTL.map(function (x) { var i = x[0], q = O.cau[i]; return '<details class="ht-tl-cau" style="border-top:1px solid var(--vien);padding:8px 0"><summary><b>Câu ' + tenCauHT(O.cau, i) + '</b> · ' + x[1] + ' · ' + tex(O.de.cau[i].chuDe) + '</summary>' +
+      '<div class="de" style="margin-top:6px">' + tex(q.de) + '</div>' + (q.hinh || '') + (q.loai === 'tn' ? '<div class="ot-pa xem">' + q.pa.map(function (pa, j) { return '<button type="button" tabindex="-1"' + (O.tl[i] === j ? ' class="da"' : '') + '><span class="ch">' + 'ABCD'[j] + '</span><span>' + tex(pa) + '</span></button>'; }).join('') + '</div>' : q.loai === 'ds' ? '<ol type="a" style="margin:6px 0">' + q.y.map(function (y) { return '<li>' + tex(y.t) + '</li>'; }).join('') + '</ol>' : '') +
+      '<p class="ot-tom">Bài làm gần nhất của em: ' + traLoiEmHT(q, O.tl[i]) + '</p></details>'; }).join('') + '</div>';
+  if (conLamLai && soSai) h += '<div class="thong-bao vang">' + ic('co') + '<span>Câu nào em làm lại mà <b>vẫn sai</b> thì em cũng phải <b>trình bày tự luận câu đó nộp cho thầy</b>.</span></div>';
+  h += '<div class="ot-tab">' + (xemGiai ? '<button id="tab-lg">' + ic('tailieu') + 'Lời giải và đáp án</button>' : '') + '<button id="tab-on">' + ic('sach') + 'Công thức cần nhớ' + (soSai ? ' (' + soSai + ' câu sai)' : '') + '</button></div><div id="ot-noi-dung"></div>';
+  app.innerHTML = h; ganDau(); window.scrollTo(0, 0);
+  var ve = function () { veTrangChu(O.duong); };
+  document.getElementById('ot-ve').onclick = ve; document.getElementById('ot-ve2').onclick = ve;
+  var ll = document.getElementById('ht-lamlai'); if (ll) ll.onclick = batDauLamLaiHT;
+  var lai = document.getElementById('ot-lai'); if (lai) lai.onclick = function () { batDauHT(O.de, O.duong, null, (O.luot || 1) + 1); };
+  var tabLg = document.getElementById('tab-lg'), tabOn = document.getElementById('tab-on');
+  var moTab = function (t, den) {
+    if (tabLg) tabLg.classList.toggle('chon', t === 'lg'); tabOn.classList.toggle('chon', t === 'on');
+    var noi = document.getElementById('ot-noi-dung');
+    noi.innerHTML = t === 'lg' ? O.cau.map(function (q, i) { return theGiaiHT(O, i); }).join('') : congThucHT(O);
+    if (den != null) { var e = document.getElementById('lg-' + den); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  };
+  if (tabLg) tabLg.onclick = function () { moTab('lg'); };
+  tabOn.onclick = function () { moTab('on'); };
+  if (xemGiai) app.querySelectorAll('.the .ot-luoi button').forEach(function (x) { x.onclick = function () { moTab('lg', Number(x.getAttribute('data-i'))); }; });
+}
+function canTuLuanHT(O, conLamLai) { // [câu, lí do]: rời app, đúng quá nhanh → tất cả; làm sai → mỗi dạng 1 câu (khi không còn lượt làm lại)
+  var ds = [], daDang = {};
+  O.cau.forEach(function (q, i) {
+    var c = O.kq ? O.kq.tung[i] : chamCauOT(q, O.tl[i]), ly = [];
+    if (O.tuLuan.indexOf(i) >= 0) ly.push('rời app');
+    if (c.dung && (Number(O.tgc[i]) || 0) < khungTgOT(O.de.cau[i])[0]) ly.push('làm quá nhanh');
+    if (!c.dung && !conLamLai && !daDang[q.dang]) { daDang[q.dang] = 1; ly.push('làm sai (1 câu của dạng này)'); }
+    if (ly.length) ds.push([i, ly.join(', ')]);
+  });
+  return ds;
+}
+function traLoiEmHT(q, a) {
+  if (q.loai === 'tn') return a == null ? 'bỏ trống' : 'chọn <b>' + 'ABCD'[a] + '</b>';
+  if (q.loai === 'ds') return (a || []).map(function (x, k) { return 'abcd'[k] + ') ' + (x == null ? '—' : x ? 'Đúng' : 'Sai'); }).join(', ');
+  return String(a || '').trim() ? 'ghi <b>' + esc(a) + '</b>' : 'bỏ trống';
+}
+function theGiaiHT(O, i) {
+  var q = O.cau[i], c = O.kq.tung[i], nhan = c.dung ? 'Đúng' : q.loai === 'ds' ? 'Đúng ' + (c.soY || 0) + '/4 ý' : 'Sai';
+  return '<div class="the" id="lg-' + i + '" style="scroll-margin-top:80px"><div class="ot-dau-cau"><span class="chip-hang" style="margin:0"><span class="chip muc-th">' + OT_TEN_PHAN[q.phan] + '</span><span class="chip">Câu ' + soThuTuCau(O.cau, i) + '</span>' + ((O.dsTL || []).some(function (x) { return x[0] === i; }) ? '<span class="chip" style="background:#fde7d3;color:#b4480b">Trình bày tự luận nộp thầy</span>' : '') + '</span>' +
+    '<span class="nhan ' + (c.dung ? 'd100' : c.tram ? 'dmot' : '') + '"' + (!c.dung && !c.tram ? ' style="background:var(--sai2);color:var(--sai)"' : '') + '>' + nhan + '</span></div>' +
+    phanDeVaGiaiOT(q, O.tl[i], true) + '<p class="ot-tom">' + tomTatTraLoiOT(q, O.tl[i]) + '</p></div>';
+}
+function congThucHT(O) {
+  var sai = [], theoDang = {}; O.kq.tung.forEach(function (c, i) { if (!c.dung) { sai.push(i); var d = O.cau[i].dang; (theoDang[d] = theoDang[d] || []).push(i); } });
+  if (!sai.length) return '<div class="the"><div class="thong-bao dung">' + ic('dung') + '<span>Em làm đúng tất cả các câu. Tuyệt vời!</span></div></div>';
+  return '<div class="thong-bao vang">' + ic('sach') + '<span>Em chưa làm đúng ' + sai.length + ' câu. Đọc lại công thức của từng dạng dưới đây' + (O.ketQua && O.ketQua.conLamLai ? ', rồi bấm <b>Làm lại câu sai</b>.' : '.') + '</span></div>' +
+    Object.keys(theoDang).map(function (d) {
+      var ds = theoDang[d], c0 = O.de.cau[ds[0]];
+      return '<div class="the"><b style="font-size:16px">' + tex(c0.chuDe) + '</b><p class="mo nho" style="margin:4px 0 0">Câu sai: ' + ds.map(function (i) { return tenCauHT(O.cau, i); }).join(', ') + '</p><div class="ot-kt"><b class="tde">Công thức cần nhớ</b>' + tex(c0.kienThuc) + '</div></div>';
+    }).join('');
+}
+/* ---------- phía thầy ---------- */
+function nhanhHT(de, ct) { // các câu làm quá nhanh: [i, giây, tối thiểu, đúng]
+  var ds = []; if (!ct || !ct.tgc) return ds;
+  de.cau.forEach(function (c, i) {
+    var a = (ct.tl || [])[i], lam = a != null && a !== '' && !(Array.isArray(a) && a.every(function (x) { return x == null; }));
+    var t = Number(ct.tgc[i]) || 0, k = khungTgOT(c), dc = ct.dc ? Number(ct.dc[i]) || 0 : 0, dung = dc >= (c.phan === 1 ? 25 : c.phan === 2 ? 100 : 50);
+    if (lam && t < k[0]) ds.push([i, t, k[0], dung]);
+  });
+  return ds;
+}
+(function () {
+  var cu = window.veBangOnTap;
+  window.veBangOnTap = function (noi, ma) {
+    cu(noi, ma); var de = timDeOT(ma); if (!laHT(de)) return;
+    var du = S.ql.du, luot = du.kq.filter(function (r) { return r.maCau === ma; }), dat = {};
+    luot.forEach(function (r) { var ct = docCtOT(r); if (ct.dat) dat[r.tk.toLowerCase()] = 1; });
+    var the = document.createElement('div'); the.className = 'the';
+    the.innerHTML = '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><div><b>Hoàn thành: ' + Object.keys(dat).length + '/' + du.hs.length + ' bạn</b><div class="mo nho">Hoàn thành khi đúng từ ' + HT_DAT.tn + '/48 câu trắc nghiệm, mỗi dạng đúng sai đúng cả 4 ý ít nhất ' + HT_DAT.ds + ' câu, mỗi dạng trả lời ngắn đúng ít nhất ' + HT_DAT.tl + ' câu (học sinh không thấy điều kiện này).</div></div>' +
+      '<button class="nut" id="ht-tiendo">' + icOT('gio') + 'Tiến độ hiện tại</button></div><div id="ht-tiendo-noi"></div>';
+    noi.insertBefore(the, noi.children[1] || null);
+    noi.querySelectorAll('table.bang tr').forEach(function (tr, i) {
+      if (i === 0 && tr.querySelector('th')) { if (tr.parentNode.querySelector('a[data-tk]')) tr.insertAdjacentHTML('beforeend', '<th>Hoàn thành</th>'); return; }
+      var a = tr.querySelector('a[data-tk]'); if (!a) return;
+      tr.insertAdjacentHTML('beforeend', '<td>' + (dat[a.getAttribute('data-tk').toLowerCase()] ? '<span class="td-chip bt">Hoàn thành</span>' : '<span class="mo">–</span>') + '</td>');
+    });
+    document.getElementById('ht-tiendo').onclick = function () { veTienDoHT(de); };
+  };
+})();
+var HT_TU_LAM_MOI = null, moPhienHT = {};
+function dongPhienHT(d, tk) { // các lần vào làm: bắt đầu lúc nào, ở lại làm bao lâu
+  var ph = d.phien || [];
+  return '<tr class="ht-phien" data-tk="' + esc(tk) + '"' + (moPhienHT[tk] ? '' : ' style="display:none"') + '><td colspan="8" style="background:var(--the2)">' + (ph.length ? '<b>Các lần vào làm bài</b><table class="td-bang" style="margin-top:6px;width:auto;min-width:360px"><tr><th>Lần</th><th>Bắt đầu lúc</th><th>Ở lại làm</th></tr>' +
+    ph.map(function (p, k) { return '<tr><td class="so">' + (k + 1) + '</td><td>' + ngayGio(p[0] * 1000) + '</td><td class="so">' + giayVN(p[1]) + '</td></tr>'; }).join('') + '</table>' : '<span class="mo">Chưa có dữ liệu từng lần vào.</span>') + '</td></tr>';
+}
+function veTienDoHT(de) {
+  var noi = document.getElementById('ht-tiendo-noi'); if (!noi) return;
+  if (HT_TU_LAM_MOI) { clearInterval(HT_TU_LAM_MOI); HT_TU_LAM_MOI = null; }
+  noi.innerHTML = '<p class="mo">Đang tải tiến độ…</p>';
+  var tai = function () {
+    if (!document.getElementById('ht-tiendo-noi')) { clearInterval(HT_TU_LAM_MOI); HT_TU_LAM_MOI = null; return; }
+    goi('thayTienDoOnTap', S.token, S.ql.lop, de.ma).then(function (ds) {
+      var noi2 = document.getElementById('ht-tiendo-noi'); if (!noi2) return;
+      var theo = {}; (ds || []).forEach(function (x) { theo[x.tk.toLowerCase()] = x; });
+      var tong = de.cau.length;
+      noi2.innerHTML = '<div class="mo nho" style="margin:8px 0">Cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN') + ' · tự làm mới mỗi 30 giây khi bảng đang mở. Bài của học sinh được lưu lên máy chủ trong vài giây sau mỗi lần làm.</div>' +
+        '<div class="bang-cuon"><table class="bang ht-tiendo"><tr><th>Học sinh</th><th>Đã làm</th><th>Vào gần nhất</th><th>Tổng thời gian làm</th><th>TB mỗi câu</th><th>Trạng thái</th><th>Câu làm quá nhanh</th><th>Câu rời app</th></tr>' +
+        S.ql.du.hs.map(function (hs) {
+          var x = theo[hs.tk.toLowerCase()], d = x && x.duLieu;
+          if (!d) return '<tr><td>' + esc(hs.hoTen) + '</td><td class="mo" colspan="7">chưa vào làm</td></tr>';
+          var tg = (d.tgc || []).reduce(function (s, v) { return s + (Number(v) || 0); }, 0), lam = d.soDaLam || 0;
+          var nh = nhanhHT(de, { tgc: d.tgc, tl: d.tl, dc: null }).length;
+          var tt = d.xong ? (d.ketQua && d.ketQua.dat ? '<span class="td-chip bt">Đã nộp · hoàn thành</span>' : d.ketQua && d.ketQua.conLamLai ? '<span class="td-chip chua">Đã nộp · chờ làm lại câu sai</span>' : '<span class="td-chip chua">Đã nộp</span>') : '<span class="td-chip bat" style="background:#dbeafe;color:#1d4ed8">Đang làm' + (d.vong === 2 ? ' lại câu sai' : '') + '</span>';
+          return '<tr><td>' + esc(hs.hoTen) + '</td><td class="so"><b>' + lam + '/' + (d.tong || tong) + '</b></td><td>' + (d.vao ? ngayGio(d.vao) : '–') + '<br><span class="mo nho">lưu lúc ' + ngayGio(x.capNhat || d.luc) + '</span></td><td class="so">' + giayVN(tg) + '</td><td class="so">' + (lam ? giayVN(tg / lam) : '–') + '</td><td>' + tt + '<br><a class="ht-mo-phien" style="cursor:pointer;text-decoration:underline;font-size:13px">vào ' + ((d.phien || []).length || d.soLanVao || 1) + ' lần ›</a></td>' +
+            '<td class="so">' + (nh ? '<span class="td-chip bat">' + nh + ' câu</span>' : '0') + '</td><td class="so">' + ((d.tuLuan || []).length ? '<span class="td-chip bat">' + d.tuLuan.length + ' câu</span>' : '0') + '</td></tr>' + dongPhienHT(d, hs.tk.toLowerCase());
+        }).join('') + '</table></div>';
+      noi2.querySelectorAll('.ht-mo-phien').forEach(function (a) { a.onclick = function () { var r = a.closest('tr').nextElementSibling; if (r && r.classList.contains('ht-phien')) { r.style.display = r.style.display === 'none' ? '' : 'none'; if (r.style.display === '') moPhienHT[r.getAttribute('data-tk')] = 1; else delete moPhienHT[r.getAttribute('data-tk')]; } }; });
+    }).catch(function (e) {
+      var noi2 = document.getElementById('ht-tiendo-noi'); if (noi2) noi2.innerHTML = '<p class="loi">Chưa tải được tiến độ (' + esc(e.message) + ').</p>';
+    });
+  };
+  tai(); HT_TU_LAM_MOI = setInterval(tai, 30000);
+}
+(function () {
+  var cu = window.xemLaiBaiOT;
+  window.xemLaiBaiOT = function (r, x) {
+    var de = timDeOT(r.maCau); if (!laHT(de)) return cu(r, x);
+    var ct = docCtOT(r), cau = taoDeHT(de, Number(r.seed)), tl = ct.tl || [], kq = chamHT(cau, tl), nh = nhanhHT(de, ct), tlu = ct.tuLuan || [];
+    var O = { cau: cau, kq: kq, tl: tl, tuLuan: tlu, de: de };
+    x.innerHTML = '<div class="the"><b>' + esc(de.tenNgan) + ' · Mã đề ' + esc(r.seed) + ' · ' + diemVN(kq.tram) + ' điểm · ' + (ct.lan === 2 ? 'sau khi làm lại câu sai' : 'lần nộp đầu') + '</b>' +
+      '<div style="margin-top:6px">' + (kq.dat ? '<span class="td-chip bt">Hoàn thành</span>' : '<span class="td-chip chua">Chưa hoàn thành</span>') + ' TN đúng ' + kq.phan[1].dung + '/' + kq.phan[1].n + ' · ĐS đúng cả 4 ý ' + kq.phan[2].dung + '/' + kq.phan[2].n + ' · TLN đúng ' + kq.phan[3].dung + '/' + kq.phan[3].n + '</div></div>' +
+      '<div class="the"><b>Câu làm quá nhanh (' + nh.length + ' câu)</b><div class="mo nho">Thời gian em nhìn câu đó so với thời gian tối thiểu cần để giải.</div>' +
+      (nh.length ? '<div class="bang-cuon"><table class="td-bang"><tr><th>Câu</th><th>Dạng</th><th>Thời gian làm</th><th>Tối thiểu cần</th><th>Kết quả</th></tr>' + nh.map(function (n) { return '<tr class="' + (n[3] ? 'td-bat' : '') + '"><td><b>' + tenCauHT(cau, n[0]) + '</b></td><td>' + tex(de.cau[n[0]].chuDe) + '</td><td class="so">' + giayVN(n[1]) + '</td><td class="so">' + giayVN(n[2]) + '</td><td>' + (n[3] ? 'Đúng' : 'Sai') + '</td></tr>'; }).join('') + '</table></div>' : '<p class="mo">Không có.</p>') +
+      '<p style="margin:10px 0 0"><b>Câu phải trình bày tự luận nộp thầy:</b> ' + (canTuLuanHT({ cau: cau, kq: kq, tl: tl, tuLuan: tlu, tgc: ct.tgc || [], de: de }, false).map(function (x) { return tenCauHT(cau, x[0]) + ' (' + x[1] + ')'; }).join('; ') || 'không có') + '</p>' + '<p style="margin:6px 0 0"><b>Câu rời app khi đang làm:</b> ' + (tlu.length ? tlu.slice().sort(function (a, b) { return a - b; }).map(function (i) { return tenCauHT(cau, i); }).join(', ') : 'không có') + '</p></div>' +
+      theTheoDoiOT(de, ct, cau) + cau.map(function (q, i) { return theGiaiHT(O, i); }).join('');
+    x.scrollIntoView({ behavior: 'smooth' });
+  };
+})();
 </script>
 
 <style>
