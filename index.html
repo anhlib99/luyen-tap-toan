@@ -5505,6 +5505,7 @@ function dongHoOT(O, now) { // cộng thời gian vừa nhìn vào câu đang t�
 }
 function kiemRoiOT() {
   var O = S.ot; if (!O || O.xong || !O.dangLam) return;
+  if (!document.getElementById('ot-cac-cau')) { O.roiLuc = 0; dungTheoDoiOT(O); luuDangLamOT(); return; } // đã rời màn hình làm bài (về trang chủ, Quản lý…): thôi theo dõi
   var now = Date.now(), nhin = dangNhinOT();
   if (!nhin && !O.roiLuc) { dongHoOT(O, now); O.roiLuc = now; O.moc = 0; luuDangLamOT(); }
   else if (nhin && O.roiLuc) {
