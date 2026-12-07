@@ -6126,7 +6126,7 @@ function veKetQuaHT() {
     luoiCauOT(O.cau, function (i) { var c = k.tung[i]; return { cls: (c.dung ? 'kq-dung' : c.tram > 0 ? 'kq-mot' : 'kq-sai') + (O.tuLuan.indexOf(i) >= 0 ? ' tl-co' : ''), ten: c.dung ? 'đúng' : 'sai' }; }) +
     (O.chot ? '<div class="ht-trangthai xong" style="margin-top:8px">' + ic('dung') + 'Em đã chốt nộp bài này.</div>' : '') +
     '<div class="hang-nut">' + (conLamLai ? '<button class="nut ht-nut-lon" id="ht-lamlai">' + ic('lamlai') + 'Làm lại ' + soSai + ' câu sai</button>' : '') +
-    (O.chot ? '<button class="nut" id="ot-lai">' + ic('lamlai') + 'Làm đề mới</button>' : '<button class="nut xanh ht-nut-lon" id="ht-chot">' + ic('dung') + 'Nộp bài</button>') +
+    (O.chot ? '<button class="nut" id="ot-lai">' + ic('lamlai') + 'Làm đề mới</button>' : '<button class="nut xanh ht-nut-lon" id="ht-chot">' + ic('dung') + 'Hoàn thành</button>') +
     '<button class="nut phu" id="ot-ve2">Về Lớp ' + esc(O.de.lop) + '</button></div></div>';
   var dsTL = O.dsTL = canTuLuanHT(O, conLamLai);
   if (dsTL.length) h += '<div class="the" style="border:1.5px solid #f5b37a"><b style="font-size:16px">Các câu em phải trình bày tự luận ra giấy nộp thầy (' + dsTL.length + ' câu)</b>' +
