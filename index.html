@@ -5824,6 +5824,8 @@ function xemLaiBaiOT(r, x) {
 .ot-pa .katex{font-size:1.02em}
 .ot-pa button>span:last-child{min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;position:relative}
 .ht-nut-lon{font-size:17px;min-height:56px}
+.duong-dan .ht-luu{margin-left:auto;padding:7px 14px;font-size:14px;min-height:0;background:#059669;color:#fff;border-radius:999px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.duong-dan .ht-luu .icon{width:17px;height:17px}
 .ht-so-cau{display:inline-flex;align-items:center;background:#1d4ed8;color:#fff;font-weight:800;font-size:16px;padding:4px 14px;border-radius:999px;box-shadow:0 2px 6px rgba(29,78,216,.35);letter-spacing:.2px}
 .ht-tiendo td{white-space:nowrap;vertical-align:top}
 .ht-tiendo td.so{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -5862,7 +5864,7 @@ function banLuuHT(O) {
   var ph = O.phien || []; if (ph.length && !O.xong && O.phienMo) ph[ph.length - 1][1] = Math.max(0, Math.round(Date.now() / 1000) - ph[ph.length - 1][0]);
   return { ht: 1, ma: O.ma, luot: O.luot, seed: O.seed, tl: O.tl, cur: O.cur, giay: Math.round((Date.now() - O.batDau) / 1000), soDaLam: soDaLamHT(O), tgc: O.tgc.map(function (x) { return Math.round(x * 10) / 10; }),
     roi: O.roi, roiLuc: O.roiLuc || 0, luc: Date.now(), tuLuan: O.tuLuan, soLanVao: O.soLanVao, vao: O.vao, vong: O.vong, lamLai: O.lamLai || null, kq1: O.kq1 || null, nhacNhanh: O.nhacNhanh == null ? null : O.nhacNhanh,
-    xong: !!O.xong, chot: !!O.chot, ketQua: O.ketQua || null, tong: O.cau.length, phien: O.phien || [] };
+    xong: !!O.xong, chot: !!O.chot, luuChuDong: !!O.luuChuDong, ketQua: O.ketQua || null, tong: O.cau.length, phien: O.phien || [] };
 }
 function soDaLamHT(O) { return O.cau.filter(function (q, i) { return daLamOT(q, O.tl[i]); }).length; }
 function guiMayChuHT(ban, ngay) {
@@ -5949,7 +5951,7 @@ function batDauHT(de, duong, dang, luot) {
   if (moiPhien) { O.soLanVao++; O.phien.push([Math.round(Date.now() / 1000), 0]); }
   O.phienMo = true;
   var thoatCau = null;
-  if (dang && dang.luc) { // em thoát khỏi bài rồi vào lại
+  if (dang && dang.luc && !dang.luuChuDong) { // em thoát khỏi bài rồi vào lại (không tính khi em bấm Lưu tiến độ)
     var tu = dang.roiLuc || dang.luc, d = Math.round((Date.now() - tu) / 1000);
     if (d >= OT_THOAT_TOI_THIEU) { O.roi.push([dang.cur || 0, Math.round(tu / 1000), d, 't']); thoatCau = dang.cur || 0; themTuLuanHT(O, thoatCau); }
   }
@@ -5960,6 +5962,16 @@ function batDauHT(de, duong, dang, luot) {
   luuHT(O, true); veOtLam();
   if (thoatCau != null) nhacTuLuanHT(O, thoatCau, true);
   else if (dang && O.soLanVao - 1 === HT_QUAY_LAI && moiPhien) hopThoai('<p><b>Đây là lần quay lại cuối cùng (lần thứ ' + HT_QUAY_LAI + ').</b></p><p>Lần này em cố làm xong và nộp bài nhé. <b>Nếu em thoát ra trong lần này, bài sẽ tự động được chốt nộp</b> với những câu đã làm, không làm tiếp được nữa.</p>', ['Em đã hiểu']);
+}
+function luuThoatHT(O) {
+  if (laLanCuoiHT(O)) return hopThoai('<p><b>Đây là lần vào làm cuối cùng.</b></p><p>Nếu em lưu và thoát ra bây giờ, bài sẽ <b>tự động được chốt nộp</b> với những câu đã làm, không làm tiếp được nữa.</p>', ['Ở lại làm tiếp', 'Lưu và chốt nộp bài']).then(function (k) { if (k === 1) nopBaiHT(true); });
+  var ds = dsDuocLamHT(O), daLam = ds.filter(function (i) { return daLamOT(O.cau[i], O.tl[i]); }).length, conLai = Math.max(0, HT_QUAY_LAI - Math.max(0, (O.soLanVao || 1) - 1));
+  hopThoai('<p><b>Lưu tiến độ và thoát?</b></p><p>Web sẽ lưu bài em đang làm (đã làm <b>' + daLam + '/' + ds.length + ' câu</b>) rồi đưa em về màn hình chính.</p><p>Lần sau em vào lại bài này và bấm <b>Tiếp tục làm bài</b> để làm tiếp từ câu ' + tenCauHT(O.cau, O.cur) + '.</p><p class="mo nho">Em còn ' + conLai + ' lần thoát ra rồi vào lại làm tiếp.</p>', ['Làm tiếp', 'Lưu tiến độ']).then(function (k) {
+    if (k !== 1) return;
+    O.luuChuDong = true; luuHT(O, true); O.phienMo = false; dungTheoDoiOT(O); dungGioOT(); O.dangLam = false;
+    veTrangChu([]); window.scrollTo(0, 0);
+    hopThoai('<p><b>Đã lưu tiến độ.</b></p><p>Em đã làm ' + daLam + '/' + ds.length + ' câu. Lần sau vào lại bài ôn tập và bấm <b>Tiếp tục làm bài</b> nhé.</p>', ['Đã hiểu']);
+  });
 }
 function laLanCuoiHT(O) { return !!O.soLanVao && O.soLanVao - 1 >= HT_QUAY_LAI; }
 function themTuLuanHT(O, i) { if (O.tuLuan.indexOf(i) < 0) O.tuLuan.push(i); }
@@ -6018,6 +6030,9 @@ function dsDuocLamHT(O) { if (O.vong === 2 && O.lamLai) return O.lamLai; var a =
       if (laLanCuoiHT(O)) return hopThoai('<p><b>Đây là lần vào làm cuối cùng.</b></p><p>Nếu em thoát ra bây giờ, bài sẽ <b>tự động được chốt nộp</b> với những câu đã làm, không làm tiếp được nữa.</p>', ['Ở lại làm tiếp', 'Thoát và chốt nộp bài']).then(function (k) { if (k === 1) nopBaiHT(true); });
       luuHT(O, true); O.phienMo = false; dungTheoDoiOT(O); dungGioOT(); veOnTap(O.ma, O.duong);
     };
+    var dd0 = app.querySelector('.duong-dan');
+    if (dd0 && !document.getElementById('ht-luu')) { dd0.insertAdjacentHTML('beforeend', '<button class="nut ht-luu" id="ht-luu" type="button"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3"/><rect x="7" y="13" width="10" height="8"/></svg>Lưu tiến độ</button>'); }
+    document.getElementById('ht-luu').onclick = function () { luuThoatHT(O); };
     // thông báo trên câu
     var them = '<div class="ht-tuluan" id="ht-tl-bao"' + (O.tuLuan.indexOf(O.cur) >= 0 ? '' : ' style="display:none"') + '>' + ic('co') + ' <b>Do câu này bạn rời app, có dấu hiệu gian lận nên phải trình bày tự luận câu này nộp cho thầy!</b></div>';
     if (O.vong === 2) them += '<div class="ht-lamlai"><b>Làm lại câu sai (' + (vt + 1) + '/' + ds.length + ')</b><div class="ot-kt" style="margin-top:8px"><b class="tde">Công thức cần nhớ</b>' + tex(O.de.cau[O.cur].kienThuc) + '</div></div>';
