@@ -5888,7 +5888,7 @@ window.addEventListener('pagehide', function () {
     return cu(lop, duong).map(function (m) {
       var de = timDeOT(m.ontap); if (!laHT(de)) return m;
       var dang = docLuuHT(de.ma), td = S.tienDo[de.ma];
-      m.bt = 'HK'; m.mo = de.cau.length + ' câu · đề riêng cho từng em · lưu bài, vào lại làm tiếp' + (dang && !dang.xong ? ' · <b>đang làm dở ' + dang.soDaLam + '/' + de.cau.length + '</b>' : '');
+      m.bt = 'HK'; m.mo = de.cau.length + ' câu · đề riêng cho từng em · lưu bài, vào lại làm tiếp' + (dang && !dang.xong ? ' · đang làm dở ' + dang.soDaLam + '/' + de.cau.length : '');
       m.nhan = td ? '<span class="ot-chip-diem">' + diemVN(td[0] * 10) + ' đ</span>' : '';
       return m;
     });
