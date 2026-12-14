@@ -4210,11 +4210,109 @@ function them11(dang, chuDe, kienThuc, mucDo, tg, phan, ds) { // ds: các hàm t
     'Vận dụng', [60, 480], 3, [t6(true), t6(false), t6(true), t6(false)]);
 
   // thầy (2026-12-07): bỏ 3 dạng trả lời ngắn câu 13-24 (III.4, III.5, III.6)
+  window.C11_DU = C11.slice(); // đủ 22 dạng (kể cả III.4-III.6) cho Đề thi thử
   C11 = C11.filter(function (c) { return !/^III\.[456]$/.test(c.dang); });
   DE_ON_TAP.push({
     ma: 'L11.ONTAP.HK1.2627', lop: 11, kieu: 'hoanthanh', ten: 'Ôn tập Kiểm tra HK1 26-27', tenNgan: 'Ôn tập Kiểm tra HK1 26-27',
     moTa: 'Bộ đề ôn tập 76 câu theo nội dung ôn tập của thầy: 48 câu trắc nghiệm, 16 câu đúng sai, 12 câu trả lời ngắn. Mỗi em có một đề riêng, cùng dạng và cùng cách làm.',
     cau: C11
+  });
+})();
+</script>
+
+<script>
+/* ============================================================
+   LỚP 11 - ĐỀ THI THỬ KIỂM TRA HK1 26-27 (nằm ngay dưới mục Ôn tập Kiểm tra HK1 26-27)
+   Cấu trúc 2025: 12 câu trắc nghiệm, 4 câu đúng sai, 6 câu trả lời ngắn (thang 10).
+   - Phần I: mỗi dạng I.1 - I.12 của nội dung ôn tập một câu.
+   - Phần II: mỗi dạng II.1 - II.4 một câu.
+   - Phần III: câu 1-4 lấy từ các dạng III.1 - III.4 trong file ôn tập của thầy;
+     câu 5, 6 là câu vận dụng cao tự soạn (khoan giếng: CSC so với CSN; cưa khối gỗ hình chóp: mặt phẳng song song).
+   Mỗi lần làm là một đề mới: mỗi vị trí chọn ngẫu nhiên 1 trong 4 câu của dạng rồi sinh số liệu mới.
+   ============================================================ */
+(function () {
+  var L = OTL, K = L11, $ = K.$, DU = window.C11_DU || [];
+  function nhomDang(dang) { return DU.filter(function (c) { return c.dang === dang; }); }
+  function tuDang(dang) { // một vị trí trong đề = một dạng của nội dung ôn tập
+    var ds = nhomDang(dang); if (!ds.length) throw new Error('Thiếu dạng ' + dang);
+    return { phan: ds[0].phan, dang: dang, chuDe: ds[0].chuDe, kienThuc: ds[0].kienThuc, mucDo: ds[0].mucDo, tg: ds[0].tg,
+      tao: function (r) { return ds[r.so(0, ds.length - 1)].tao(r); } };
+  }
+  function soLon(x, d) { // 12345.5 -> 12.345,5
+    var t = K.so(x, d), p = t.split(','); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.'); return p.join('{,}');
+  }
+  var cau = [];
+  for (var i = 1; i <= 12; i++) cau.push(tuDang('I.' + i));
+  for (i = 1; i <= 4; i++) cau.push(tuDang('II.' + i));
+  for (i = 1; i <= 4; i++) cau.push(tuDang('III.' + i));
+
+  /* ---- Câu 5 (tự soạn, VDC): so sánh tổng cấp số cộng và tổng cấp số nhân ---- */
+  var TEN = ['An', 'Bình', 'Hùng', 'Tâm', 'Phúc', 'Lâm'];
+  cau.push({ phan: 3, dang: 'III.KT5', mucDo: 'Vận dụng cao', tg: [180, 1080],
+    chuDe: 'Bài toán thực tế so sánh tổng cấp số cộng và tổng cấp số nhân',
+    kienThuc: '<ul><li>Giá tăng thêm một số tiền cố định mỗi lần: cấp số cộng, $S_n=\\dfrac{n\\left[2u_1+(n-1)d\\right]}{2}$.</li><li>Giá tăng thêm $r\\%$ mỗi lần: cấp số nhân với công bội $q=1+r\\%$, $S_n=\\dfrac{u_1\\left(q^n-1\\right)}{q-1}$.</li><li>So sánh hai tổng: xét hiệu $f(n)=S_X(n)-S_Y(n)$, dùng chức năng TABLE của máy tính cầm tay tìm chỗ $f(n)$ đổi dấu.</li></ul>',
+    tao: function (r) {
+      var a = 100 + 10 * r.so(0, 15), d = r.chon([5, 10, 15, 20]), b = a - 10 * r.so(1, 5), pt = r.chon([4, 5, 6, 7, 8]), q = 1 + pt / 100;
+      if (b < 50) K.lai();
+      var SX = function (n) { return n * (2 * a + (n - 1) * d) / 2; }, SY = function (n) { return b * (Math.pow(q, n) - 1) / (q - 1); };
+      var N = 0; while (N < 300 && SY(N + 1) < SX(N + 1)) N++;
+      if (N < 12 || N > 60) K.lai();
+      for (var n = N + 1; n < 400; n++) if (SY(n) <= SX(n)) K.lai();
+      if ((SX(N) - SY(N)) / SX(N) < 0.004 || (SY(N + 1) - SX(N + 1)) / SX(N + 1) < 0.004) K.lai();
+      var qs = K.so(q, 2).replace(',', '{,}'), ten = r.chon(TEN);
+      var de = 'Để khoan một giếng nước, gia đình bác ' + ten + ' nhận được báo giá của hai cơ sở khoan giếng như sau:<br>– Cơ sở X: giá khoan mét đầu tiên là $' + a + '$ nghìn đồng và kể từ mét thứ hai, giá khoan mỗi mét tăng thêm $' + d + '$ nghìn đồng so với giá khoan của mét ngay trước đó.<br>– Cơ sở Y: giá khoan mét đầu tiên là $' + b + '$ nghìn đồng và kể từ mét thứ hai, giá khoan mỗi mét tăng thêm $' + pt + '\\%$ so với giá khoan của mét ngay trước đó.<br>Hỏi giếng có độ sâu nhiều nhất là bao nhiêu mét (số nguyên mét) thì tổng chi phí khoan ở cơ sở Y thấp hơn ở cơ sở X?';
+      var giai = 'Gọi $n$ $(n\\in\\mathbb{N}^*)$ là độ sâu của giếng (mét).<br>' +
+        'Cơ sở X: giá khoan từng mét lập thành cấp số cộng có $u_1=' + a + '$, công sai $d=' + d + '$ nên tổng chi phí khoan $n$ mét là $S_X(n)=\\dfrac{n\\left[2\\cdot ' + a + '+(n-1)\\cdot ' + d + '\\right]}{2}$ (nghìn đồng).<br>' +
+        'Cơ sở Y: giá khoan từng mét lập thành cấp số nhân có $v_1=' + b + '$, công bội $q=1+' + pt + '\\%=' + qs + '$ nên tổng chi phí khoan $n$ mét là $S_Y(n)=\\dfrac{' + b + '\\left(' + qs + '^{n}-1\\right)}{' + qs + '-1}$ (nghìn đồng).<br>' +
+        'Xét $f(n)=S_X(n)-S_Y(n)$. Ta có $f(1)=' + (a - b) + '>0$. Giá mét thứ $n$ ở Y tăng theo cấp số nhân nên càng về sau càng tăng nhanh hơn ở X, do đó $f(n)$ chỉ đổi dấu một lần. Dùng chức năng TABLE của máy tính cầm tay:<br>' +
+        '$n=' + N + '$: $S_X(' + N + ')=' + soLon(SX(N), 1) + '$; $S_Y(' + N + ')\\approx ' + soLon(SY(N), 1) + '$, nên $f(' + N + ')>0$.<br>' +
+        '$n=' + (N + 1) + '$: $S_X(' + (N + 1) + ')=' + soLon(SX(N + 1), 1) + '$; $S_Y(' + (N + 1) + ')\\approx ' + soLon(SY(N + 1), 1) + '$, nên $f(' + (N + 1) + ')<0$.<br>' +
+        'Vậy $S_Y(n)<S_X(n)\\Leftrightarrow n\\le ' + N + '$. Giếng sâu nhiều nhất $' + N + '$ mét.';
+      return { loai: 'tl', de: de, da: N, hienDa: String(N), giai: giai, hinh: null };
+    } });
+
+  /* ---- Câu 6 (tự soạn, VDC): cưa khối gỗ hình chóp theo mặt phẳng song song với một mặt bên ---- */
+  function hinhChop(t, catLuon) {
+    var P = { S: [130, 20], A: [20, 205], B: [205, 205], C: [272, 132], D: [88, 132] };
+    var g = function (u, v, k) { return [P[u][0] + k * (P[v][0] - P[u][0]), P[u][1] + k * (P[v][1] - P[u][1])]; };
+    var M = g('A', 'B', t), N = g('D', 'C', t), Pp = g('D', 'S', t), Q = g('A', 'S', t);
+    var s = '<svg viewBox="-10 -5 310 240" class="hinh" style="max-width:320px" role="img" aria-label="Hình chóp S.ABCD">';
+    var duong = function (p, q, net, mau, day) { return '<line x1="' + p[0].toFixed(1) + '" y1="' + p[1].toFixed(1) + '" x2="' + q[0].toFixed(1) + '" y2="' + q[1].toFixed(1) + '" stroke="' + (mau || '#1f2a5a') + '" stroke-width="' + (day || 2.2) + '"' + (net ? ' stroke-dasharray="7 5"' : '') + '/>'; };
+    [['S', 'A'], ['S', 'B'], ['S', 'C'], ['A', 'B'], ['B', 'C']].forEach(function (c) { s += duong(P[c[0]], P[c[1]]); });
+    [['S', 'D'], ['A', 'D'], ['D', 'C']].forEach(function (c) { s += duong(P[c[0]], P[c[1]], 1); });
+    if (catLuon) {
+      s += '<polygon points="' + [M, N, Pp, Q].map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '" fill="#e8590c" fill-opacity=".14" stroke="none"/>';
+      s += duong(M, N, 1, '#e8590c', 2.4) + duong(N, Pp, 1, '#e8590c', 2.4) + duong(Pp, Q, 1, '#e8590c', 2.4) + duong(Q, M, 0, '#e8590c', 2.6);
+    }
+    var nhan = function (ten, p, dx, dy, do_) { return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3.6" fill="' + (do_ ? '#e53935' : '#1f2a5a') + '"/><text x="' + (p[0] + dx).toFixed(1) + '" y="' + (p[1] + dy).toFixed(1) + '" font-size="19" font-style="italic" font-family="Times New Roman,serif" fill="#1f2a5a" text-anchor="middle">' + ten + '</text>'; };
+    s += nhan('S', P.S, 0, -6) + nhan('A', P.A, -10, 18) + nhan('B', P.B, 8, 20) + nhan('C', P.C, 14, 6) + nhan('D', P.D, -14, -4) + nhan('M', M, 0, 22, 1);
+    if (catLuon) s += nhan('N', N, 4, -8, 1) + nhan('P', Pp, -14, 2, 1) + nhan('Q', Q, -14, 4, 1);
+    return s + '</svg>';
+  }
+  cau.push({ phan: 3, dang: 'III.KT6', mucDo: 'Vận dụng cao', tg: [150, 900],
+    chuDe: 'Thiết diện của hình chóp cắt bởi mặt phẳng song song với một mặt bên',
+    kienThuc: '<ul><li>Mặt phẳng $(\\alpha)$ song song với mặt phẳng $(P)$ thì cắt mọi mặt phẳng cắt $(P)$ theo giao tuyến song song với giao tuyến của chúng với $(P)$.</li><li>Đường thẳng song song với một cạnh của tam giác chia hai cạnh còn lại theo cùng một tỉ số (định lí Thalès): nếu $MQ\\,/\\!/\\,SB$ trong tam giác $SAB$ thì $\\dfrac{MQ}{SB}=\\dfrac{AM}{AB}$.</li><li>Tìm lần lượt từng cạnh của thiết diện rồi cộng lại để được chu vi.</li></ul>',
+    tao: function (r) {
+      var AB = r.chon([6, 8, 9, 10, 12]), x = r.so(1, AB - 1), t = x / AB;
+      var a = r.so(8, 20), b = r.so(12, 26), c = r.so(12, 26);
+      if (b + c <= a + 2 || Math.abs(b - c) >= a - 1 || L.ucln(x, AB) === AB) K.lai();
+      var chuVi = a + t * (b + c) + (1 - t) * a, exact = Math.abs(chuVi * 10 - Math.round(chuVi * 10)) < 1e-9;
+      if (!exact && K.satNguong(chuVi, 1)) K.lai();
+      var kq = K.tron(chuVi, 1), hien = K.so(kq, 1), hienT = hien.replace(',', '{,}'), ts = L.ps(x, AB), ts2 = L.ps(AB - x, AB);
+      var de = 'Một khối gỗ có dạng hình chóp $S.ABCD$ với đáy $ABCD$ là hình bình hành, $AB=' + AB + '$ cm, $AD=' + a + '$ cm, $SB=' + b + '$ cm, $SC=' + c + '$ cm. Người thợ đánh dấu điểm $M$ trên cạnh $AB$ sao cho $AM=' + x + '$ cm rồi cưa khối gỗ theo mặt phẳng $(\\alpha)$ đi qua $M$ và song song với mặt phẳng $(SBC)$. Tính chu vi mặt cắt của khối gỗ tạo bởi mặt phẳng $(\\alpha)$ (đơn vị: cm' + (exact ? '' : ', làm tròn kết quả đến hàng phần mười') + ').';
+      var giai = hinhChop(t, true) + '<br>Mặt phẳng $(\\alpha)\\,/\\!/\\,(SBC)$ cắt $(ABCD)$ theo giao tuyến qua $M$ song song với $BC$, cắt $CD$ tại $N$; cắt $(SCD)$ theo giao tuyến qua $N$ song song với $SC$, cắt $SD$ tại $P$; cắt $(SAB)$ theo giao tuyến qua $M$ song song với $SB$, cắt $SA$ tại $Q$. Mặt cắt là tứ giác $MNPQ$ (với $PQ\\,/\\!/\\,AD$).<br>' +
+        '$MN\\,/\\!/\\,AD$ nên $AMND$ là hình bình hành: $MN=AD=' + a + '$, $DN=AM=' + x + '$.<br>' +
+        'Tam giác $SAB$: $MQ\\,/\\!/\\,SB\\Rightarrow\\dfrac{MQ}{SB}=\\dfrac{AM}{AB}=' + ts + '\\Rightarrow MQ=' + ts + '\\cdot ' + b + '=' + L.ps(x * b, AB) + '$.<br>' +
+        'Tam giác $DSC$: $NP\\,/\\!/\\,SC\\Rightarrow\\dfrac{NP}{SC}=\\dfrac{DN}{DC}=' + ts + '\\Rightarrow NP=' + ts + '\\cdot ' + c + '=' + L.ps(x * c, AB) + '$.<br>' +
+        'Tam giác $SAD$: $PQ\\,/\\!/\\,AD$ và $\\dfrac{SQ}{SA}=\\dfrac{BM}{BA}=' + ts2 + '$ (vì $MQ\\,/\\!/\\,SB$) $\\Rightarrow PQ=' + ts2 + '\\cdot ' + a + '=' + L.ps((AB - x) * a, AB) + '$.<br>' +
+        'Chu vi mặt cắt: $MN+NP+PQ+QM=' + a + '+' + L.ps(x * c, AB) + '+' + L.ps((AB - x) * a, AB) + '+' + L.ps(x * b, AB) + (exact ? '=' : '\\approx ') + hienT + '$ (cm).';
+      return { loai: 'tl', de: de, da: kq, hienDa: hien, giai: giai, hinh: hinhChop(t, false) };
+    } });
+
+  DE_ON_TAP.push({
+    ma: 'L11.KIEMTRA.HK1.2627', lop: 11, kieu: 'kiemtra', ten: 'Đề thi thử Kiểm tra HK1 26-27', tenNgan: 'Đề thi thử Kiểm tra HK1 26-27',
+    moTa: 'Đề 22 câu theo cấu trúc 2025: 12 câu trắc nghiệm, 4 câu đúng sai, 6 câu trả lời ngắn, chấm thang 10. Đề có đủ các dạng trong nội dung ôn tập HK1, hai câu cuối là câu vận dụng cao. Mỗi lần làm là một đề với số liệu mới.',
+    cau: cau
   });
 })();
 </script>
@@ -5440,9 +5538,9 @@ function chamDeOT(cau, tl) {
 function mucOnTap(lop, duong) {
   return DE_ON_TAP.filter(function (d) { return String(d.lop) === String(lop); }).map(function (d) {
     var td = S.tienDo[d.ma], dang = null; try { dang = JSON.parse(doc(khoaLuuOT(d.ma)) || 'null'); } catch (e) {}
-    var tt = d.kieu === 'thuthach';
-    return { bt: tt ? '★' : 'HK', mau: tt ? 'tt' : 'ot', ten: d.tenNgan, ontap: d.ma,
-      mo: d.cau.length + ' câu · ' + (tt ? 'cả học kì I, mức độ như đề minh hoạ của Bộ' : 'làm cả đề, chấm thang 10') + (dang ? ' · đang làm dở' : ''),
+    var tt = d.kieu === 'thuthach', kt = d.kieu === 'kiemtra';
+    return { bt: tt ? '★' : kt ? 'KT' : 'HK', mau: tt || kt ? 'tt' : 'ot', ten: d.tenNgan, ontap: d.ma,
+      mo: d.cau.length + ' câu · ' + (tt ? 'cả học kì I, mức độ như đề minh hoạ của Bộ' : kt ? '12 trắc nghiệm, 4 đúng sai, 6 trả lời ngắn, chấm thang 10' : 'làm cả đề, chấm thang 10') + (dang ? ' · đang làm dở' : ''),
       nhan: td ? '<span class="ot-chip-diem">' + diemVN(td[0] * 10) + ' đ</span>' : '' };
   });
 }
